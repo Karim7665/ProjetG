@@ -3,7 +3,7 @@
 // @description  Redesign neumorphic pour téléphone de tout le réparateur : menu, recherche, en cours, terminés, chantier, fenêtres + page photo (caméra, rafale, envoi groupé)
 // @match        *://goby-lh.arnal.fr/*
 // @run-at       document-end
-// @version      5.62
+// @version      5.63
 // @updateURL    https://raw.githubusercontent.com/Karim7665/ProjetG/main/ProjetG.user.js
 // @downloadURL  https://raw.githubusercontent.com/Karim7665/ProjetG/main/ProjetG.user.js
 // ==/UserScript==
@@ -14,9 +14,8 @@
  * ----------------------------------------------------------------------------- */
 (function () {
   "use strict";
-  var VERSION_INSTALLEE = "5.62";
+  var VERSION_INSTALLEE = "5.63";
   var URL_VERSION = "https://raw.githubusercontent.com/Karim7665/ProjetG/main/version.json";
-  var URL_SCRIPT = "https://raw.githubusercontent.com/Karim7665/ProjetG/main/ProjetG.user.js";
   var CLE_REPORT = "projetg-maj-reportee";
 
   function comparer(a, b) {
@@ -48,8 +47,14 @@
     maj.textContent = "Mettre à jour";
     maj.style.cssText = "display:block;width:100%;border:0;border-radius:13px;padding:14px;background:#147d55;color:#fff;font-size:16px;font-weight:750";
     maj.addEventListener("click", function () {
-      // L'ouverture est déclenchée directement par le geste utilisateur.
-      window.location.href = URL_SCRIPT;
+      // Une page web ne peut pas déclencher directement l'action Update
+      // de l'extension Userscripts. On affiche donc la procédure native.
+      titre.textContent = "Installation de la mise à jour";
+      texte.textContent = "Pour installer la version " + version + " : ouvrez le menu aA de Safari, choisissez Userscripts, ouvrez ce script puis appuyez sur Update. Confirmez ensuite la mise à jour dans l'application. Ne téléchargez pas le code brut depuis Safari.";
+      maj.textContent = "Compris";
+      maj.style.background = "#147d55";
+      maj.onclick = function () { overlay.remove(); };
+      plus.textContent = "Plus tard";
     });
     var plus = document.createElement("button");
     plus.type = "button";
