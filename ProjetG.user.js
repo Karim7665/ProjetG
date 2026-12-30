@@ -3,8 +3,81 @@
 // @description  Redesign neumorphic pour téléphone de tout le réparateur : menu, recherche, en cours, terminés, chantier, fenêtres + page photo (caméra, rafale, envoi groupé)
 // @match        *://goby-lh.arnal.fr/*
 // @run-at       document-end
-// @version      5.61
+// @version      5.62
+// @updateURL    https://raw.githubusercontent.com/Karim7665/ProjetG/main/ProjetG.user.js
+// @downloadURL  https://raw.githubusercontent.com/Karim7665/ProjetG/main/ProjetG.user.js
 // ==/UserScript==
+
+/* -----------------------------------------------------------------------------
+ * Contrôle des mises à jour : compare la version publiée dans version.json.
+ * Le téléchargement et la confirmation finale restent gérés par Userscripts.
+ * ----------------------------------------------------------------------------- */
+(function () {
+  "use strict";
+  var VERSION_INSTALLEE = "5.62";
+  var URL_VERSION = "https://raw.githubusercontent.com/Karim7665/ProjetG/main/version.json";
+  var URL_SCRIPT = "https://raw.githubusercontent.com/Karim7665/ProjetG/main/ProjetG.user.js";
+  var CLE_REPORT = "projetg-maj-reportee";
+
+  function comparer(a, b) {
+    var aa = String(a).split(".").map(function (n) { return parseInt(n, 10) || 0; });
+    var bb = String(b).split(".").map(function (n) { return parseInt(n, 10) || 0; });
+    for (var i = 0; i < Math.max(aa.length, bb.length); i++) {
+      var x = aa[i] || 0, y = bb[i] || 0;
+      if (x > y) return 1;
+      if (x < y) return -1;
+    }
+    return 0;
+  }
+
+  function afficher(version, description) {
+    if (document.getElementById("projetg-maj-overlay")) return;
+    var overlay = document.createElement("div");
+    overlay.id = "projetg-maj-overlay";
+    overlay.style.cssText = "position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(12,18,30,.62);font:16px/1.4 -apple-system,BlinkMacSystemFont,sans-serif;color:#20283a";
+    var boite = document.createElement("div");
+    boite.style.cssText = "width:100%;max-width:360px;padding:24px;border-radius:22px;background:#fff;box-shadow:0 18px 55px rgba(0,0,0,.28);text-align:center";
+    var titre = document.createElement("div");
+    titre.textContent = "Mise à jour disponible";
+    titre.style.cssText = "font-size:21px;font-weight:800;margin-bottom:8px";
+    var texte = document.createElement("p");
+    texte.textContent = "Version " + version + " disponible. " + (description || "Une nouvelle version est prête.");
+    texte.style.cssText = "margin:0 0 20px;color:#596579;font-size:14px";
+    var maj = document.createElement("button");
+    maj.type = "button";
+    maj.textContent = "Mettre à jour";
+    maj.style.cssText = "display:block;width:100%;border:0;border-radius:13px;padding:14px;background:#147d55;color:#fff;font-size:16px;font-weight:750";
+    maj.addEventListener("click", function () {
+      // L'ouverture est déclenchée directement par le geste utilisateur.
+      window.location.href = URL_SCRIPT;
+    });
+    var plus = document.createElement("button");
+    plus.type = "button";
+    plus.textContent = "Plus tard";
+    plus.style.cssText = "display:block;width:100%;margin-top:10px;border:0;border-radius:13px;padding:13px;background:#edf0f5;color:#354052;font-size:15px;font-weight:650";
+    plus.addEventListener("click", function () {
+      try { sessionStorage.setItem(CLE_REPORT, version); } catch (e) {}
+      overlay.remove();
+    });
+    boite.appendChild(titre);
+    boite.appendChild(texte);
+    boite.appendChild(maj);
+    boite.appendChild(plus);
+    overlay.appendChild(boite);
+    document.documentElement.appendChild(overlay);
+  }
+
+  try {
+    if (sessionStorage.getItem(CLE_REPORT)) return;
+  } catch (e) {}
+  fetch(URL_VERSION + "?t=" + Date.now(), { cache: "no-store", mode: "cors" })
+    .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(function (data) {
+      if (!data || !data.version || comparer(data.version, VERSION_INSTALLEE) <= 0) return;
+      afficher(String(data.version), String(data.description || ""));
+    })
+    .catch(function () { /* Pas de popup si GitHub est inaccessible. */ });
+})();
 
 /* =====================================================================================
  *  PHOTOS GARDÉES SUR LE TÉLÉPHONE : les 400 dernières photos envoyées, par conteneur
