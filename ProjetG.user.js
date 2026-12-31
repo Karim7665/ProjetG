@@ -3,86 +3,10 @@
 // @description  Redesign neumorphic pour téléphone de tout le réparateur : menu, recherche, en cours, terminés, chantier, fenêtres + page photo (caméra, rafale, envoi groupé)
 // @match        *://goby-lh.arnal.fr/*
 // @run-at       document-end
-// @version      5.65
+// @version      5.78
 // @updateURL    https://raw.githubusercontent.com/Karim7665/ProjetG/main/ProjetG.user.js
 // @downloadURL  https://raw.githubusercontent.com/Karim7665/ProjetG/main/ProjetG.user.js
 // ==/UserScript==
-
-/* -----------------------------------------------------------------------------
- * Contrôle des mises à jour : compare la version publiée dans version.json.
- * Le téléchargement et la confirmation finale restent gérés par Userscripts.
- * ----------------------------------------------------------------------------- */
-(function () {
-  "use strict";
-  var VERSION_INSTALLEE = "5.63";
-  var URL_VERSION = "https://raw.githubusercontent.com/Karim7665/ProjetG/main/version.json";
-  var CLE_REPORT = "projetg-maj-reportee";
-
-  function comparer(a, b) {
-    var aa = String(a).split(".").map(function (n) { return parseInt(n, 10) || 0; });
-    var bb = String(b).split(".").map(function (n) { return parseInt(n, 10) || 0; });
-    for (var i = 0; i < Math.max(aa.length, bb.length); i++) {
-      var x = aa[i] || 0, y = bb[i] || 0;
-      if (x > y) return 1;
-      if (x < y) return -1;
-    }
-    return 0;
-  }
-
-  function afficher(version, description) {
-    if (document.getElementById("projetg-maj-overlay")) return;
-    var overlay = document.createElement("div");
-    overlay.id = "projetg-maj-overlay";
-    overlay.style.cssText = "position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(12,18,30,.62);font:16px/1.4 -apple-system,BlinkMacSystemFont,sans-serif;color:#20283a";
-    var boite = document.createElement("div");
-    boite.style.cssText = "width:100%;max-width:360px;padding:24px;border-radius:22px;background:#fff;box-shadow:0 18px 55px rgba(0,0,0,.28);text-align:center";
-    var titre = document.createElement("div");
-    titre.textContent = "Mise à jour disponible";
-    titre.style.cssText = "font-size:21px;font-weight:800;margin-bottom:8px";
-    var texte = document.createElement("p");
-    texte.textContent = "Version " + version + " disponible. " + (description || "Une nouvelle version est prête.");
-    texte.style.cssText = "margin:0 0 20px;color:#596579;font-size:14px";
-    var maj = document.createElement("button");
-    maj.type = "button";
-    maj.textContent = "Mettre à jour";
-    maj.style.cssText = "display:block;width:100%;border:0;border-radius:13px;padding:14px;background:#147d55;color:#fff;font-size:16px;font-weight:750";
-    maj.addEventListener("click", function () {
-      // Une page web ne peut pas déclencher directement l'action Update
-      // de l'extension Userscripts. On affiche donc la procédure native.
-      titre.textContent = "Installation de la mise à jour";
-      texte.textContent = "Pour installer la version " + version + " : ouvrez le menu aA de Safari, choisissez Userscripts, ouvrez ce script puis appuyez sur Update. Confirmez ensuite la mise à jour dans l'application. Ne téléchargez pas le code brut depuis Safari.";
-      maj.textContent = "Compris";
-      maj.style.background = "#147d55";
-      maj.onclick = function () { overlay.remove(); };
-      plus.textContent = "Plus tard";
-    });
-    var plus = document.createElement("button");
-    plus.type = "button";
-    plus.textContent = "Plus tard";
-    plus.style.cssText = "display:block;width:100%;margin-top:10px;border:0;border-radius:13px;padding:13px;background:#edf0f5;color:#354052;font-size:15px;font-weight:650";
-    plus.addEventListener("click", function () {
-      try { sessionStorage.setItem(CLE_REPORT, version); } catch (e) {}
-      overlay.remove();
-    });
-    boite.appendChild(titre);
-    boite.appendChild(texte);
-    boite.appendChild(maj);
-    boite.appendChild(plus);
-    overlay.appendChild(boite);
-    document.documentElement.appendChild(overlay);
-  }
-
-  try {
-    if (sessionStorage.getItem(CLE_REPORT)) return;
-  } catch (e) {}
-  fetch(URL_VERSION + "?t=" + Date.now(), { cache: "no-store", mode: "cors" })
-    .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
-    .then(function (data) {
-      if (!data || !data.version || comparer(data.version, VERSION_INSTALLEE) <= 0) return;
-      afficher(String(data.version), String(data.description || ""));
-    })
-    .catch(function () { /* Pas de popup si GitHub est inaccessible. */ });
-})();
 
 /* =====================================================================================
  *  PHOTOS GARDÉES SUR LE TÉLÉPHONE : les 400 dernières photos envoyées, par conteneur
@@ -4066,66 +3990,6 @@ var GobyReglages = (function () {
   var MODELES = {"A":"0.99:wAPAA+AH4AfgB+AHcA5wDnAOcA44HjgcOBw4HPw//D/8P/w/HngeeA5wDnAP8A/w 0.8:wAPgB+AH4AfgB+AHcA9wDnAOcA44HDgcOBw4HPw//D/8P/w/HngecA5wDnAP8A/w 0.79:wAPAA+AH4AfgB+AH8A/wD3AOcA54HngeeB44HDw8/D/8P/w//n8eeB54DnAP8A/w 0.95:wAPAA+AH4AfgB+AH8A/wD3APcA5wHngeOBw4HDw8/D/8P/w//n8eeB54DnAP8A/w 0.96:wAPgB+AH4AfgB/AP8A/wD3AOeA54HngeeB48HDw8/D/8P/w//n/+fx54HngP+A/w 0.55:+B/4H/gf/B/8P/w/fD98P3w/fD58Pnw+fj5+fn5+fn7+f/5//n/+fz98P3w//D/8 0.8:wAPAA8ADwAPgB2AGYAZgBnAOMAwwDDgcOBwYGBgY/D/8PwwwDDAOcAZgBmAHYAfg 0.74:gAPAA8ADwAfgB2AHYAZgDnAOMA4wDDgcOBwYHPgf/D/8PwwwDjAOcA5wBmAHYAfg","B":"0.9:/w//H/8//38PfA94D3gPeA94Dz7/H/8f/z//fw/4D/AP8A/wD/AP+P9//3//P/8P 0.74:/w//H/8//z8PfA94D3gPeA88/z//H/8f/z8PfA94D/AP8A/wD/AP+P9//3//P/8P 0.68:/w//P/8//38PfA94D3gPeA94/3//P/8//38Pfg/4D/AP8A/wD/gP/P9//3//P/8P 0.81:/w//H/8//38PfA94D3gPeA94Dz7/P/8f/z//fw/4D/AP8A/wD/gP/P9//3//P/8P 0.75:/wf/H/8//38ffx98H3wffB98/z//P/8f/z8ffx98H/gf+B/4H/wffv9//3//P/8P 0.5:/x//P/9///9//n/+f/5//n9+/3//H/8//39//n/8f/x//H/8f/x///9//3//P/8f 0.65:/wf/Hwc+BzgHeAdwB3AHcAc4Bzz/H/8P/z8HeAdwB+AH4AfgB+AH8AdwB3z/P/8P 0.64:/wf/H/8/BzgHeAdwB3AHcAc4Bzz/H/8f/z8HeAfwB+AH4AfgB+AHcAd4/z//P/8P","C":"0.93:4AfwH/g//H8+eB5wDnAPAA8ADwAPAA8ADwAPAA8ADwAPIA7wHvA+ePx/+D/wH+AH 0.76:4AfwH/g//H8+eB7wDnAPAA8ADwAPAA8ADwAPAA8ADwAOIB7wHvA+ePx/+D/wH+AH 0.71:wAfwD/g//D98fD54Hnge8A8ADwAPAA8ADwAPAA8ADwAO8B54Pnh+fPw/+B/wD+AH 0.87:wAfwH/g//D9+fD54HvAf8A8ADwAPAA8ADwAPAA8ADwAf8B7wHnh8fPx/+D/wH8AH 0.74:AB/gf/D/+P/8//7AfgA+AD8AHwAfAB8AHwAfAB8APwA+AH4AfsD8+/j/8P/gf4Af 0.49:8A/8P/5//n9//3/+P/4//j/+P/w/AD8APwA/AD/+P/4//j/+f/5//////n/8P/AP 0.75:4AfwH/g/PHgOcA5gBiAHAAcABwADAAMAAwADAAcABwAHAAZgDmAecDx4+D/wH+AH 0.7:wAfwH/g/PHgccA5gDuAGQAYABwAHAAcABwAHAAcAB8AG4A5gDnAccDw4+B/wD+AH","D":"0.9:/wP/D/8f/z8Pfg98D3gP+A/wD/AP8A/wD/AP8A/wD/AP+A94D3wPPv8//x//D/8D 0.74:/wP/D/8f/z8PPg98D3gP8A/wD/AP8A/wD/AP8A/wD/APeA94D3wPPv8//x//D/8D 0.71:/wf/H/8f/z8Pfg98D3gPeA/wD/AP8A/wD/AP8A/wD3gPeA94D3wPPv8//x//D/8H 0.85:/wf/D/8f/z8PPg98D3gPeA/4D/AP8A/wD/AP8A/wD/gPeA94D3wPPv8//x//D/8H 0.86:/wP/D/8f/z//Pw9+D3wPfA/4D/gP+A/4D/gP+A/4D/gPfA98D37/P/8//x//D/8D 0.51:/x//P/9//39//n/+f/5//n/+f/5//n/+f/5//n/+f/5//n/+f/5/fv9//3//P/8P 0.72:/wP/D4cfBzwHOAdwB3AHYAfgB+AH4AfgB+AH4AfgB2AHcAdwB3AHOAccBx//D/8D 0.69:/wf/D/8fBzwHOAdwB3AHcAfgB+AH4AfgB+AH4AfgB2AHcAdwB3AHOAc8/x//D/8H","E":"0.83://///////38PAA8ADwAPAA8AHwD/f/9//3//Pw8ADwAPAA8ADwAPAP////////// 0.68:/3//f/9//38PAA8ADwAPAA8ADwD/f/9//3//fw8ADwAPAA8ADwAPAP////////// 0.62://////////8fAA8ADwAPAA8A/3//f/9//3//Pw8ADwAPAA8ADwAfAP////////// 0.77:/3//f/9//38fAB8AHwAfAB8AHwD/f/9//3//Px8AHwAfAB8AHwAfAP////////// 0.64://///////////z8APwA/AD8A/3//f/9//3//fz8APwA/AD8APwD///////////// 0.43:/3//f/9//3//f/8A/wD/AP8A/3//f/9//3//f/8A/wD/AP8A/wD///////////// 0.67:/3//f/9/BwAHAAcABwAHAAcABwD/P/8//z8HAAcABwAHAAcABwAHAAcA//////// 0.61:////////BwAHAAcABwAHAAcABwD/P/9//38HAAcABwAHAAcABwAHAAcA////////","F":"0.75://////////8fAB8AHwAfAB8AHwAfAP9//3//f/9/HwAfAB8AHwAfAB8AHwAfAB8A 0.62://////////8fAB8AHwAfAB8AHwAfAP9//3//f/9/HwAfAB8AHwAfAB8AHwAfAB8A 0.6://////////8fAB8AHwAfAB8AHwD/P/8//z//Px8AHwAfAB8AHwAfAB8AHwAfAB8A 0.71://////////8fAB8AHwAfAB8AHwD/P/8//z//Px8AHwAfAB8AHwAfAB8AHwAfAB8A 0.63://///////////z8APwA/AD8A/3//f/9//3//fz8APwA/AD8APwA/AD8APwA/AD8A 0.42://////////////8A/wD/AP9//3//f/9//3//AP8A/wD/AP8A/wD/AP8A/wD/AP8A 0.59:////////BwAHAAcABwAHAAcABwAHAP9//////w8ABwAHAAcABwAHAAcABwAHAAcA 0.57:////////BwAHAAcABwAHAAcABwD/P/9//38HAAcABwAHAAcABwAHAAcABwAHAAcA","G":"0.96:4AfwH/w//H8+fB54DjAPAA8ADwAPAAf+B/4P/g/+D+AP4A7gHuA++Pz//H/wH+AH 0.79:4AfwH/g//H8+eB5wDjAPAA8ADwAPAA/+D/4P/g/+D/AP4A7gHuA++Pz/+H/wH+AH 0.74:wAfwH/g//D88fB54HvAO8A8ADwAPAA/+D/4P/g/+D/AO8B7wHvh+/Pz/+O/w7+AD 0.91:wAfwH/g//D8+fB54HvAP8A8ADwAPAA/+D/4P/g/+D+AO8B7wPvh8/Pz/+P/w78DD 0.83:gA/gP/h//H/8f35gPgAeAB8AHwAfAB/+H/4f/h/+H/Ae8D7wfvD8/fz/+P/gP4AP 0.49:8A/8P/5//39//n/+P/w//D8APwA//z//P/8//z/+P/w//D/8f/5//v7//v/87/jj 0.76:4AfwH/g/HHgOcA5gBgAHAAcABwADAAMAA/4D/gf+B8AGwAbADsAO4Dxw+H/wH8AH 0.72:wAfwH/gfPDgccA5gDmAGYAYABwAHAAf/B/8H/wfABsAG4A7gDuAM8Bz4+N/wz8AH","H":"0.87:D/AP8A/wD/AP8A/wD/AP8A/w/////////////w/wD/AP8A/wD/AP8A/wD/AP8A/w 0.71:D/AP8A/wD/AP8A/wD/AP8A/w/////////////w/wD/AP8A/wD/AP8A/wD/AP8A/w 0.68:D/AP8A/wD/AP8A/wD/AP8A/w//////////8P8A/wD/AP8A/wD/AP8A/wD/AP8A/w 0.82:D/AP8A/wD/AP8A/wD/AP8A/w//////////8P8A/wD/AP8A/wD/AP8A/wD/AP8A/w 0.82:H/gf+B/4H/gf+B/4H/gf+B/4/////////////x/4H/gf+B/4H/gf+B/4H/gf+B/4 0.51:f/5//n/+f/5//n/+f/5//n/+//////////9//n/+f/5//n/+f/5//n/+f/5//n/+ 0.68:B+AH4AfgB+AH4AfgB+AH4AfgB+D///////8H4AfgB+AH4AfgB+AH4AfgB+AH4Afg 0.65:B+AH4AfgB+AH4AfgB+AH4AfgB+D///////8H4AfgB+AH4AfgB+AH4AfgB+AH4Afg","I":"0.23:/n/+f/5//n/+f/5//n/+f/5//n/+f/5//n/+f/5//n/+f/5//n/+f/5//n/+f/5/ 0.19:/3//f/9//3//f/9//3//f/9//3//f/9//3//f/9//3//f/9//3//f/9//3//f/9/ 0.18://////////////////////////////////////////////////////////////// 0.22:/3//f/9//3//f/9//3//f/9//3//f/9//3//f/9//3//f/9//3//f/9//3//f/9/ 0.25:/3//f/9//3//f/9//3//f/9//3//f/9//3//f/9//3//f/9//3//f/9//3//f/9/ 0.2://////////////////////////////////////////////////////////////// 0.13:/z//P/8//z//P/8//z//P/8//z//P/8//z//P/8//z//P/8//z//P/8//z//P/8/ 0.12:/z//P/8//z//P/8//z//P/8//z//P/8//z//P/8//z//P/8//z//P/8//z//P/8/","J":"0.69:gP+A/4D/gP8A+AD4APgA+AD4APgA+AD4APgA+AD4APgY+B/4P/g+/P5//D/4H+AP 0.56:wP/A/8D/gP8A+AD4APgA+AD4APgA+AD4APgA+AD4APgQ+B/4H/g+fP5//D/4H/AP 0.53:APgA+AD4APgA+AD4APgA+AD4APgA+AD4APgA+AD4H/gf+B/4Pvw+fP5//D/4P/AP 0.64:APgA+AD4APgA+AD4APgA+AD4APgA+AD4APgA+AD4H/gf+B/4P/x+/v5//D/4H/AP 0.34:gP+A/4D/gP+A/4D/gP+A/4D/gP+A/4D/gP+A/4D/gP+A/4D/gH/gf/4//x//B34A 0.49:AP4A/gD+AP4A/gD+AP4A/gD+AP4A/gD+Pv5//n/+f/5//n/+f/7///5//n/8P/AP 0.49:gP+A/4D/APAA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8A7wD/AO8B54/D/4H/AP 0.47:APAA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAP8A/wD3APeB58/j/8H/AH","K":"0.96:D3gPPA8eDx4PD48PjwfPA+8B/wH/AP8B/wPfA88HjwcPDw8PDx4PHg88DzwPeA/4 0.78:D3gPPA8eDx4PD48HjwfPA+8B/wH/AP8B/wP/A88HjwcPDw8PDx4PHg88DzwPeA/4 0.74:D3wPPg8+Dx+PD48HzwfvA+8B/wD/AP8B/wP/A98HzwePD48PDx8PHw8+DzwPfA/4 0.89:D3wPPA8eDx8PD48HjwfPA+8B7wH/AP8B/wH/A98DjwePDw8PDx8PHg8+D3wPeA/4 0.89:D3wPPg8fDx+PD48HzwfvA/8B/wH/AP8A/wD/Af8B7wPPB88Pjw8PHw8/Dz4Pfg/8 0.53:P34/fz8/Pz8/P78fvx+/H/8P/w//D/8P/w//D78fvx+/Pz8/Pz8/Pz9/P34/fj/+ 0.7:B3gHOAccBw4HBwcHhwPHAecA5wB3AP8A/wDPAccDhwMHBwcOBw4HHAc8BzgHcAfw 0.68:B3gHOAc8Bx4HDwcHhwPHAecA9wD3AP8B3wGfA48DBwcHBwcOBx4HHAc8BzgHeAfw","L":"0.77:HwAfAB8AHwAfAB8AHwAfAB8AHwAfAB8AHwAfAB8AHwAfAB8AHwAfAP////////// 0.62:HwAfAB8AHwAfAB8AHwAfAB8AHwAfAB8AHwAfAB8AHwAfAB8AHwAfAP////////// 0.58:HwAfAB8AHwAfAB8AHwAfAB8AHwAfAB8AHwAfAB8AHwAfAB8AHwAfAP////////// 0.68:HwAfAB8AHwAfAB8AHwAfAB8AHwAfAB8AHwAfAB8AHwAfAB8AHwAfAP////////// 0.64:PwA/AD8APwA/AD8APwA/AD8APwA/AD8APwA/AD8APwA/AD8APwD///////////// 0.42:/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP////////// 0.54:DwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8A//////// 0.53:BwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcA////////","M":"1.03:H/gf+B/4H/gf+D/8P/w//Dfsd+x37nfud+5n5mfm5+fn5+fnx+PH48fjx+PH44fh 0.84:H/gf+B/4H/gf+D/8P/w//Dfsd+x37nfud+5n5ufm5+fn5+fnx+PH48fjx+OH44fh 0.81:H/gf+D/4P/w//D/8P/w/7Hfsd+x37nfuZ+Zn5ufm5+bn5+fn5+fH48fjx+PH48fj 0.99:H/gf+B/8P/w//D/8P/w//D/8d/53/nf+d/Zn9mf25/fn9+f35/fH88fzx/PH88fz 1.01:H/gf+B/4P/w//D/8P/x//n/+f/5/9+/37/fv98/zz/PP88/zj/EP8A/wD/AP8A/w 0.79:P/x//n/+f/5//n/+f/5//n/+f/7/////7//v9+/37/fv9+/37/fP98/zz/PP88/z 0.81:B+AH4A/wD/AP8A/wG9gb2BvYO9gzzDPMM8xzzGPGY8ZjxsPCw8PDw8PDw8GDwYPB 0.79:B/AP8A/wD/AP8B/4G9gb2BvYG8wzzDPMM8wzzmPGY8ZjxmPHQ8PDw8PDw8PDwYPB","N":"0.87:H/Af8D/wP/B/8H/wf/D/8O/w7/Hv8c/zz/OP84/3D/cP/w//D/4P/g/8D/wP+A/4 0.71:H/Af8D/wP/B/8H/wf/D/8O/w7/HP8c/zz/OP84/3D/cP/w//D/4P/g/8D/wP+A/4 0.68:H/Af8D/wP/B/8H/wf/D/8O/w7/HP8c/zj/OP94/3D/cP/w/+D/4P/A/8D/gP+A/4 0.84:H/Af8B/wP/A/8H/wf/D/8P/w7/Hv8c/zz/OP94/3D/8P/w/+D/4P/A/8D/gP+A/4 0.82:H/g/+D/4P/h/+H/4//j/+P/47/nv+c/5z/uP+4//j/8P/w//D/4P/g/+D/wP/A/8 0.5:f/x//H/8//z//P/8//3//f/9//////////////////9//3//f/9//3/+f/5//n/8 0.68:D+AP4B/gH+Af4D/gN+B34Gfg5+DH4cfhh+OH4wfnB+cH7gfsB9wH+Af4B/gH8Afw 0.65:D+AP4B/gH+A/4D/gd+B34Ofg5+DH4cfhh+OH4wfnB+cH7gfsB/wH+Af4B/AH8Afg","O":"0.99:4Af4D/gf/D8+fB54DnAP8A/wD/AH8AfwB/AH8A/wD/APcA5wHng+fPw/+B/wD+AH 0.82:4Af4D/gf/D8+fB54DngP8A/wB/AH8AfwB/AH8A/wD/AP8A54Hng+PPw/+B/wD+AH 0.76:4AfwD/gf/D8+PB54HngPcA/wD/AP8A/wD/AP8A/wD/AOcB54Hng+PPw/+B/wD+AH 0.95:4APwD/gf/D8+PB54HngPcA/wD/AP8AfwB/AP8A/wD/APcB54Hnh8Pvw/+B/wD+AD 0.88:wAPwD/gf/D/+fz58Hnge+B/4D/AP8A/wD/AP8A/wH/Ae+B54Pnz+f/w/+B/wD8AD 0.49:8A/8P/5//39//3/+P/4//j/+P/4//j/+P/4//j/+P/4//j/+f/5///5//n/8P/AP 0.8:4AfwH/g/PDgOcA5wBmAG4AfgB8AHwAPAA8AHwAfAB+AG4AZgDnAMcDw4+B/wD+AH 0.76:4AfwD/gfPDwOOA5wBmAHYAfgB+AD4APAA8AD4AfgB+AHYAZgDnAMOBw8+B/wD+AH","P":"0.84:/w//P/9//38PfA/4D/gP8A/wD/gP+A9+/3//P/8f/wcPAA8ADwAPAA8ADwAPAA8A 0.68:/w//P/9//38P+A/4D/AP8A/wD/AP+A9+/3//P/8f/wcPAA8ADwAPAA8ADwAPAA8A 0.64:/w//P/9//38PfA/4D/gP+A/4D/gPfP9//3//P/8PHwAPAA8ADwAPAA8ADwAPAA8A 0.78:/w//P/9//38f/A/4D/gP+A/4D/gP+P9//3//P/8fHwAPAA8ADwAPAA8ADwAPAA8A 0.75:/wf/H/8//3//fx/8H/wf+B/4H/wf/P9//3//P/8f/wMfAB8AHwAfAB8AHwAfAB8A 0.5:/w//P/9//3///3/+f/5//n/+f/7///9//3//H/8DfwB/AH8AfwB/AH8AfwB/AH8A 0.65:/w//Pwd8B3AH8AfgB+AH4AfgB/AHcAd4/z//H/8HBwAHAAcABwAHAAcABwAHAAcA 0.61:/w//P/9/B3AH8AfgB+AH4AfgB/AHeP9//x//DwcABwAHAAcABwAHAAcABwAHAAcA","Q":"0.78:4Af4H/w/PnweeA5wD/AP8AfwB/AH8A/wD/AOcB54Pjz8P/gP4AeAA4AHAD8APwA+ 0.64:4Af4H/w/PjweeA9wD/AP8AfwB/AH8A/wD/AOeB54Pjz8P/gP4AeAA4AHAD8APwA+ 0.73:4AfwD/gf/D8+PB54DngP8A/wD/AP8A/wD/AP8A/wD/YOfx5+Pn78P/h/+P/gZwAA 0.91:4AfwD/gf/D8+PB54DngPcA/wD/AP8A/wD/AP8A/2D3YOfx5+PDz8P/h/8P/gZwBA 0.76:4Af4H/w//D8+fB54Hvgf8A/wD/AP8A/wD/Af+B54Pnx+fvw/+B/wDwAPAB4APAA4 0.47:8Af8H/4//n9/fz9+P34/fj9+P34/fj9+P34/fj9+P34/fn9//n/+P/w/4P8AeAAg 0.64:4Af4H3w8HHAOYAbgB+AHwAfAA8AHwAfAB+AG4A5gDnA8OPgf4AeAAwADAAcAPgA8 0.72:4AfwD/gfHDwOeA5wBmAH4AfgB+AD4APAA+AH4AfgB+AGYg52Dj48PPg/8H/A4wBA","R":"0.94:/w//H/8//z8PfA94D3gPeA94D3gPPP8//x//D/8HDw8PDw8eDx4PPA88D3gPeA/4 0.77:/w//H/8//z8PfA94D3gPeA94D3gPPP8//x//D/8PDw8PDw8eDz4PPA88D3gPeA/w 0.69:/w//H/8//38PfA94D/gP+A94D3gPfv8//x//P/8/D3wPeA94D3gPeA94D3gPeA/4 0.82:/x//P/9//38P/A/4D/AP8A/wD3j/f/8//x//Pw9+D3gPeA94D3gPeA94D3gP+A/4 0.82:/wP/D/8f/x//Hx8+Hz4fPh8eHx4fH/8P/wf/D/8PHx8fHx8+Hz4fPh98H3wffB/4 0.5:/x//f/9//////3/8f/x//H/+////f/8//39/fn/+f/5//n/+f/5//n/+f/5//n/+ 0.72:/w//Hwc8B3gHcAdwB3AHcAdwB3AHOP8//x//BwcHBw4HDAccBxgHOAc4B3AHcAfg 0.69:/w//H/8/BzgHcAdwB3AHcAdwBzAHPP8f/x//Pwc4B3AHcAdwB3AHcAdwB3AHcAfw","S":"0.86:4A/4P/w//n4eeB54HgAeAD4A/AH8D/g/4H+AfwD8APgA8A7wH/Ae+P5//H/4P+AP 0.7:4A/4H/w/fn4eeB54HgAeAD4A/AH8D/g/8D+AfwD8APgA8A7wD/Ae+P5//D/4H/AP 0.64:4Af4D/wf/j8efB94D3gPAB8A/gD+B/wf+H/gfwD/APgP8A/wH/A+eP5//D/4H+AH 0.81:8Af4H/w//j8efA94D3gPcB8AfgD+B/w/8H+AfwD8APgP8A/wH/A+eP5//D/4H+AH 0.69:4Af4P/x//n/+fx9gHwAfAD8A/wH+D/4/+H/wfwD/APwA+AH4B/x/f/9//z/+H/AH 0.49:8A/8H/4//39/fz/+f/5/AP8B/gP8D/gf4D/Af4B/P/4//j/+P/5///9//n/8P/AP 0.68:4A/4P3w+HHAOcA5gDgAOAB4AfAD4A/AfwD8AfgBwAOAA4ADgB+AO4A5wfHz4P/AP 0.62:4Af4H/w/HngOcAZgBmAGAA4APgD8A/gf4D8AfgD4AOAH4AfgB+AP4A5w/D/4H+AP","T":"0.87:///////////AA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8AD 0.72:///////////AA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8AD 0.67:///////////AA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8AD 0.81:///////////AA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8AD 0.84://///////////8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8AD 0.45:///////////+f+AP4A/gD+AP4A/gD+AP4A/gD+AP4A/gD+AP4A/gD+AP4A/gD+AP 0.7:////////gAGAAYABgAGAAYABgAGAAYABgAGAAYABgAGAAYABgAGAAYABgAGAAYAB 0.67:////////gAGAAYABgAGAAYABgAGAAYABgAGAAYABgAGAAYABgAGAAYABgAGAAYAB","U":"0.87:D/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/4H3g+fP5//D/4H+AH 0.73:D/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wHng+fP4//D/4H+AH 0.66:H/Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/Af+B/4Pnh+fv5//D/4H+AH 0.8:D/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8B/4H/h+fv5//D/4H+AH 0.76:H/gf+B/4H/gf+B/4H/gf+B/4H/gf+B/4H/gf+B/4H/gf+B/4P/z+f/5//D/4H+AH 0.49:f/x//H/8f/x//H/8f/x//H/8f/x//H/8f/x//H/8f/x//H/8f/7///5//n/8P/AP 0.67:B+AH4AfgB+AH4AfgB+AH4AfgB+AH4AfgB+AH4AfgB+AH4AfgB+AOcB54/D/4H+AH 0.64:B+AH4AfgB+AH4AfgB+AH4AfgB+AH4AfgB+AH4AfgB+AH4AfgDnAOcD58/D/4H+AH","V":"0.96:D/AO8A5wHngeeBx4HDgcODw4ODw4HDgceBxwHnAOcA7wDuAO4AfgB+AHwAfAA8AD 0.8:D/AOcA5wHngeeB44HDgcODw8OBw4HDgceB54DnAOcA5wD+AH4AfgB+AH4APAA8AD 0.74:D/AeeB54HngeeB44PDg8PDw8PBw4HHgeeB5wDnAOcA/wD/AH4AfgB+AH4APAA8AD 0.86:D/AP8A5wHngeeB54HDg8PDw8PDw4HDgceB5wDnAOcA7wD+AH4AfgB+AHwAPAA8AD 0.96:D/AP+B54HngeeB54HDw8PDw8PDw8PHgeeB54HngO8A/wD/AP8A/wB+AH4AfgB+AD 0.52:P/w//D/8P3w+fH5+fn5+fn5+fn58Pnw+/D/8P/w//D/4H/gf+B/4H/gf+A/wD/AP 0.8:B+AGYAZgDnAOcAwwDDAcOBwYGBgYGDgcMAwwDDAMcA5gBmAGYAfgA8ADwAPAA4AB 0.74:B+AGYA5wDnAOcAwwHDgcOBw4GBgYHDgcMAwwDHAOcA5gBmAGYAfgB8ADwAPAA8AB","W":"1.38:x+PH48fjx2PGY8ZjxmPGY8Zzbndud252bjZsNmw2bDZ8Pnw+PD48PDwcOBw4HDgc 1.13:h+HH48fjx2PHY8ZjxmPGY8ZzxnNud252bjZsNmw2bDZsPnw+fD48PjweOBw4HDgc 1.06:x+HH4cfjx2PGY85zznPOc85z7jNuM2w3bDZsNnw+fD58HngeeB54HjgeOB44HDgM 1.27:h+HH4cfjx2PGY85zznPOc85zznNuM2w2bDZsNmw2fD58PngeeB44HDgcOBw4HDAM 1.3:x+PH48fjx+PG48ZjznPOc85zznfud252bnZsdmw2fD58Pnw+fD58PDw8PDw8PDgc 0.8:z/PP88/zz/PP885zznPef/5//n/+f/5//n/+f/5//n/+f/w//D98P3w+fD58Pnw+ 1.13:g8GDwYPBgkGCQcJhxmPGY0ZjRmJGIkQiRDJsNmw2bDYsNiwUKBw4HDgcOBw4HDgc 1.06:g8GDwYPBw2HCYcZjxmPGY0ZjRmJmImYmZDZsNiw2LDYsNDwcPBw4HDgcGBwYHBgY","X":"0.96:HngeeDw4PDw4HHgecB7wD/AP4AfgB8AH4AfgB/AP8A9wHngeODw8PBw4HngecA/w 0.78:HngeeDw4PDw4PHgecB7wDuAP4AfAB8AH4AfgB/AP8A5wHngeODw8PDx4HngeeA/w 0.74:HngeeD48PDx8HngeeA/wD/AP4AfgB+AD4AfgB/AP8A/wD3gffB48Pjw8HnweeB/4 0.88:H3geeD48PDx8PngeeB/wD/AP4AfgB+AD4APgB/AH8A/wD3geeB48Pjw8HnweeB/4 0.92:HvgeeD58PDx8PngeeB/wH/AP8A/gB+AH4AfgB/AP8A/4H3gefD48PDw8PngeeB/4 0.55:fn5+fn5+fj58Pnw//D/8P/gf+B/4H/gf+B/4H/wf/D98P3w/fj5+fn5+Pn4/fD/8 0.75:DmAOcBw4GDg4HDAccAxgDuAGwAfAA4ADwAPAA+AHYA5wDjAcOBwcOBwwDHAOYAbg 0.74:DnAOcBw4HDg4HDgccA5wDuAH4AfAA8ADwAPgB+AHcA9wDjgMOBwcOBw4DnAOcAdw","Y":"0.94:D/AeeB54HDw8PDw8eB54HnAO8A/gB+AH4APAA8ADwAPAA8ADwAPAA8ADwAPAA8AD 0.77:D/AeeB54HDg8PDw8eB54HnAP8A/gB+AH4AfAA8ADwAPAA8ADwAPAA8ADwAPAA8AD 0.74:H/geeB54Pnw8PDw8eB54HnAe8A/wD+AH4AfgB8ADwAPAA8ADwAPAA8ADwAPAA8AD 0.86:H/Ae+B54Png8PDw8eDx4Hnge8A7wD+AP4AfAB8ADwAPAA8ADwAPAA8ADwAPAA8AD 0.92:H/geeD58PHw8PHw+eB74H/gf8A/wD+AH4AfAA8ADwAPAA8ADwAPAA8ADwAPAA8AD 0.52:P/x+fn5+fn5+fnw//D/8H/gf+B/4D/AP8A/wD+AH4AfgB+AH4AfgB+AH4AfgB+AH 0.75:B+AOYA5wHDAcOBgYOBwwHHAOYAbgB8ADwAPAA4ABgAGAAYABgAGAAYABgAGAAYAB 0.74:B+AOcA5wDDgcOBwYOBwwDHAOcA7gB+AHwAPAA4ABgAGAAYABgAGAAYABgAGAAYAB","Z":"0.83:/n/+f/5//n8AfAA8AB4AHwAPgAfAB8AD4APgAfAA+AB4ADwAPgAeAP////////// 0.67:/n/+f/5//n8AfAA8AD4AHwAPgAfAB8AD4APgAfAA+AB8AHwAPgAeAP////////// 0.65://////////8AfAB8AD4AH4AfgA/AB+AH4APwAfgB+AB8AH4APgAfAP////////// 0.75://////////8A/AB8AD4APwAfgA/AD8AH4APwA/AB+AB8AHwAPgA/AP////////// 0.79:////////////fwB+AD4AH4AfgA/AB+AH4APwAfgB+AD8AHwAPgD///////////// 0.45:/v/+//7//v/8/wB/gH+AP8AfwB/gD+AP8Af4B/gD/AP8Af4B/gD/f/9//3//f/9/ 0.67:/n/+f/5/AHgAOAAcABwADgAHAAeAA4ABwAHgAOAAcAA4ADgAHAAOAA4A//////// 0.67:/v/+//7/AHAAeAA4ABwAHgAOAAeAB4ADwAHgAeAAcAB4ADgAHAAeAA4A////////","0":"0.69:4Af4H/w//D8+fD54Hnge+B/4H/gf+B/4H/gf+B/4H/ge+B54Pnw+fPw/+D/wH+AH 0.56:4Af4H/wf/j8+fB58H3gfeB94H/gf+B/4H/gf+B/4H3gfeB94Hnw+PPw//B/4D+AH 0.56:4Af4H/w//D8+fD54Hvgf+B/4H/gf+B/4H/gf+B/4H/gf+B74Png+fPw//D/4H+AH 0.68:4Af4H/w//D8+fB54Hnge+B/4H/gf+B/4H/gf+B/4H/ge+B54Png+fPw//D/4H+AH 0.71:wAPwD/gf/D9+Pj58PnweeB/4H/gf+B/4H/gf+B/4H/gfeD58Pnx+Pvw/+B/wD8AD 0.53:8A/8P/x//n9+/n/+f/x//H/8f/x//H/8f/x//H/8f/x//H/8f/7///5//n/8P/AP 0.56:4Af4H3weHDgOeA5wB3AHcAfwB+AH4AfgB+AH4AfgB/AHcAdwDnAOeBw4fB74D+AH 0.56:4Af4D/wfHDweOA5wD3AHcAfwB/AH4AfgB+AH4AfwB/AHcA9wDnAeOBw8/B/4D+AH","1":"0.68:4AfwB/wH/gffB88HwwfAB8AHwAfAB8AHwAfAB8AHwAfAB8AHwAfAB/////////// 0.57:4AfwB/wH/gf/B88HwwfAB8AHwAfAB8AHwAfAB8AHwAfAB8AHwAfAB/9///////// 0.37:APwA/AD/wP////////8A/wD+AP4A/gD+AP4A/gD+AP4A/gD+AP4A/gD+AP4A/gD+ 0.45:APgA/AD+wP////////8A/gD+AP4A/gD+AP4A/gD+AP4A/gD+AP4A/gD+AP4A/gD+ 0.64:+Af/B/8H/wf/B+AH4AfgB+AH4AfgB+AH4AfgB+AH4AfgB+AH4AfgB/////////// 0.35:AP/A//j/////////x//A/8D/wP/A/8D/wP/A/8D/wP/A/8D/wP/A/8D/wP/A/8D/ 0.52:wAPwA/gD/gPOA8YDwgPAA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAP///// 0.31:AHgAfAB8AH/+f/9//38AfAB8AHwAfAB8AHwAfAB8AHwAfAB8AHwAfAB8AHwAfAB8","2":"0.7:4A/4H/w//n8+fB94HvgA+AB8AHwAfgA/gB/AD+AH8AH4AHwAfgA+AP////////// 0.59:4Af4H/w//n8+fB54H/gA+AB4AHwAPgA/gB/AD+AH8AP4AHwAfAA+AP////////// 0.56:4Af4H/w//n8+fB/4H/gf+AD4APgAfAB+AD+AH+AP8Af4A/wAfgA+AP////////// 0.68:4Af4H/w//n8+fB74H/gf+B/4APgAfAB+AD+AH8AP8AP4AfwAfgA+AP7///////// 0.64:8AP+H/8//38ffwP+APwA/AD8AHwAfgA/gD/AH+AP8Af4A/wB/gD/f/////////// 0.55:8A/8P/5//n/+/3/+P/w//D/+Pn4AfwB/gD/AH+AP8Af4A/wB/AD+f/7///////// 0.54:8Af4H3w+HngOcA9wAHAAcABwAHgAOAAcAA6AB8AD4AHwAHgAPAAeAA4ADwD///// 0.57:4Af4H/w/HHgOcA7wDuAO4AbwAPAAeAB8AD+AD+AH8AF4ADwAHgAOAAcA////////","3":"0.7:4A/4H/w//n8+fB54HHgAeAB8AD/AH8APwB/AfwB8APgA+B/4H/g++P5//H/4P/AP 0.59:4Af4H/w//H8+fB54HngAeAB8AD7AH8APwB/APwB8APgA+B74H/g++P5//H/4P+AP 0.56:4Af4H/w//j8+fh58H3wOfAB8AD7AH8AfwH8AfgD4APgf+B/4H/g+fP5//D/4H/AH 0.68:4Af4H/w//j8+fB58HngeeAB8AD7AH8AfwD8AfAD4APgP+B/4Hvg+fP5//D/4H+AH 0.65:8AP+H/4//n8OfwB+AHwAfAB+AD/wH/Af8D/wfwB+APwA/AD8AfwPf/9//z//H/gD 0.53:8A/8P/5//v/+/n/+f/wA/gD/gH+AP4B/gH8A/gD+f/x//H/8f/7///5//n/8P/AP 0.55:4A/4H3w+HngOcA5wAHAAcABwADjAH+AP4B8APgBwAPAA4ADgB+AP8B5wfH74P/AP 0.57:4Af4H/w/HHgecA5wDnAOcAB4ADzAH8AfgH8AeADwAOAH4AfgDuAO8B54/D/4H+AH","4":"0.8:AB8AH4AfgB/AH8Af4B7wHnAeeB44HjweHB4eHg4eDx7///////8AHgAeAB4AHgAe 0.65:AB+AH4AfwB/AH8Af4B7wHnAeeB44HjweHB4eHg4eDx7///////8AHgAeAB4AHgAe 0.59:AB+AH4AfwB/AH+Af8B5wHngeOB48HhweHh4OHg8e//////////8AHgAeAB4AHgAe 0.72:AD+AP4A/wD/AP+A+8D5wPng+OD48Phw+Dj4OPg8+//////////8APgA+AD4APgA+ 0.75:gB+AH8AfwB/gH+Af8B9wH3gfOB88HxwfHh8PHwcf/////////////wAfAB8AHwAf 0.57:4D/gP+A/8D/wP/A/+D/4P/g/eD98P3w/fD8+Pz4/Pj///////////wA/AD8APwA/ 0.62:ABwAHgAfAB+AH4AdwB3AHGAccBwwHDgcGBwcHA4cBhz/////ABwAHAAcABwAHAAc 0.59:ABwAHgAfAB+AH4AfwB3gHGAccBw4HBwcHBwOHAcc////////AB4AHAAcABwAHAAc","5":"0.71:/n/+f/5/PgAeAB4AHgAeAN4P/h/+P/5/PvwA+AD4APgA+AD4H/gffP5//D/4H/AH 0.6:/n/+f/5/PgAeAB4AHgAeAN4P/h/+P/5/PnwA+AD4APgA+Az4H/g/fP5//D/4H/AH 0.57:/H/8f/x//H88ABwAHgAeAN4P/h/+P/5/PnwA+AD4APgA+B/4H3w/fP4//D/4H/AH 0.69:+H/4f/h//H88ABwAHAAcANwP/j/+P35/HnwA+AD4APgA+B/4H/g+fP5//D/4H/AH 0.68:/j/+P/4//j8+AB4AHgAeAP4P/h/+P/5/An4A/AD8APwA/AD8A36ff/8//z/+H/AD 0.53:/n/+f/5//n9+AH4AfgD+H/4//n/+f37+AP4A/gD+P/4//j/+f/7/f/9//n/8P/AP 0.57:/j/+Pw4ADgAOAA4ADgAOAA4A7g/+Hx48DngAcABwAPAA8ADwB3AHcA54fj78H/AH 0.58:+H/8f/w/HAAcABwADAAMAMwH/h/+Px58DngAcADwAOAA4AbwB3AOcB54/D/4H/AH","6":"0.69:wA/wH/g//H98fD54HgAeAB8A3x//P/9/f34//B/4H/gf+B74Pvg+/Px/+D/wH+AP 0.56:4A/wH/g//H8+fB54HgAfAB8Azx//P/9/f34ffB/4H/gf+B/4Hvg+fPx//D/4H+AH 0.56:4A/wH/g//H8+fD54HgAfAJ8H/x//P/9/P3wf+B/4H/gf+B74Hvg+fPx//D/4H+AH 0.67:wA/wH/g//H98fD54HgAeAB8A3x//P/9/f34f+B/4H/gf+B/4Hvh+fPx//D/4H+AH 0.69:gA/gf/B//H/8cH4APgAeAJ8H/x//P/9/f3w/+D/4P/g++D74Pvh+fPx/+D/wH8AH 0.53:8A/8P/x//n9+fj98P3w/AD8APw//P/9//39//z/+P/4//j/+P/5/f/5//j/8P/AP 0.54:wA/wP/g+PHgecA4ADgAGAIcH5x//Px94D3AP8AfgB+AH4A7gDvAOcBx4fD74H+AH 0.56:wAfwH/g/PHgecA5wDgAPAIcD5w/3Pz98H3gPcA/wB+AH4A/wDnAOcBw4/D/4H+AH","7":"0.7://////////8AeAB8ADwAPgAeAA+AD4AHwAfAB+AD4APgAfAB8AHwAfAB8AD4APgA 0.57://////////8A+AB4ADwAPgAeAB+AD4APwAfAB8AD4APgA/AB8AHwAfAB8ADwAPAA 0.6://////////8AeAA8AD4AHgAPAA+AB8AHwAPgA+AD4AHwAfAB8ADwAPgA+AD4APgA 0.72://////////8AeAB8ADwAHgAfAA+AD4AHwAfAA8AD4APgAeAB8AHwAPAA8ADwAPgA 0.68://///////////wB8AH4APgA+AB8AH4AfgA/AD8AHwAfgB+AD8APwA/AB+AH4APgA 0.51:///////////+/wB/AH+AP4A/wB/AH+AP4A/wB/AH+Af4A/gD/AH8AfwB/AH+Af4B 0.55://///wDwAHAAeAA4ABwAHAAOAA4AB4AHgAOAA8ABwAHAAeAB4ADgAOAA8ADwAPAA 0.58:////////AHAAeAA4ABwAHgAOAAcAB4ADgAPAAcAB4AHgAOAA8ABwAHAAcAB4AHgA","8":"0.7:8A/4H/w/fn4efB54HngeeD58fD74H/AP/D9+fh54H/gf+B/4H/gf+H5+/j/4H/AP 0.59:8Af4H/w/fn4+fB54HngeeD58fD74H/AP/D9+fh54H/gf+B/4H/gfeH5+/j/4H/AH 0.56:4Af4H/w//H8+fD54HngeeD58fD74H/g//H8+/B/4H/gf+B/4H/g+/P5//D/4H+AH 0.7:4Af4H/w//D8+fB54HngeeB54PDz4H/gf/D8+fB/4H/gP+B/4H/g+fP5//D/4H+AH 0.69:4Af4H/w//n8+fD58HnwefD58/D/8H/gf/D9+fh58H/gf+B/4H/g/fP5//j/4H+AH 0.52:8A/8P/5//3///3/+P/5//n9+/n/8P/4//n9//n/+P/4//j/+f/7/f/5//n/8P/AP 0.56:8Af4H3w+HngOcA5wDnAOcA44PDz4H/AP/D8eOA5wB3AH8AfwB3APcA54fj78H/AH 0.56:4Af4H/w/HjwOeA5wDnAOeB44PD74H/gffj4eeA9wB/AH8AfwB3APcB54/D/4H+AH","9":"0.69:4Af4H/w//j8+fB98H/gf+B/4H/g//H7+/v/8//j74PgA+AB4Hnw+fP4//B/4D/AH 0.58:4Af4H/w//j8+fB94H/gf+B/4H/g/+H7+/v/8//j74PgA+AB4Hnw+fP4//B/4D/AH 0.56:4Af4H/w//j8+fB94H/gf+B/4H/gf+D78/v/8//j/4PkA+AB4Hnw+fP4//B/4D+AH 0.68:4Af4H/w//j8+fB54H3gP+A/4H/ge+D78/v/8//j74PkAeAB4Hnw+Pv4//B/4D/AH 0.69:wAPwD/wf/j8+fj58H3wf+B/4H/w//H7+/v/8//j/4PkAeAB8AH4OP/4//h/+B/AB 0.53:8A/8P/x//n9+fn/+f/x//H/8f/x//v7//v/8//j9APwA/D78Pvx+fv5//j/8P/AP 0.55:4Af4H3w+HjgOcA5wD3AH4AfgDvAO8A7wHvh8/vjv8OMAcABwAHAOOB44PB/4D/AH 0.56:4Af4D/wfHjwOeA9wB3AHcAdwB/AP8A74Hvz8f/h3wHEAcABwBzgOOA4c/B/8D/AD"};
 
   // repère les rangées (ou colonnes) de grands caractères, clairs ou foncés, dans une image en gris
-  function lignes(gris, W, H, clair, seuil) {
-    var somme = new Float64Array((W + 1) * (H + 1)), x, y, i;
-    for (y = 0; y < H; y++) for (x = 0, i = 0; x < W; x++) {
-      i += gris[y * W + x];
-      somme[(y + 1) * (W + 1) + x + 1] = somme[y * (W + 1) + x + 1] + i;
-    }
-    var R = Math.round(Math.max(W, H) / 24), masque = new Uint8Array(W * H);
-    for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
-      var a = Math.max(0, x - R), b = Math.min(W, x + R), c = Math.max(0, y - R), d = Math.min(H, y + R);
-      var moy = (somme[d * (W + 1) + b] - somme[c * (W + 1) + b] - somme[d * (W + 1) + a] + somme[c * (W + 1) + a]) / ((b - a) * (d - c));
-      masque[y * W + x] = (clair ? gris[y * W + x] - moy : moy - gris[y * W + x]) > (seuil || 35) ? 1 : 0;
-    }
-    var formes = [], pile = [];
-    for (i = 0; i < W * H; i++) {
-      if (masque[i] !== 1) continue;
-      var f = { x0: W, y0: H, x1: 0, y1: 0, px: [] };
-      masque[i] = 2; pile.push(i);
-      while (pile.length) {
-        var p = pile.pop(), px = p % W, py = (p - px) / W;
-        f.px.push(p);
-        if (px < f.x0) f.x0 = px; if (px > f.x1) f.x1 = px; if (py < f.y0) f.y0 = py; if (py > f.y1) f.y1 = py;
-        for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
-          var qx = px + dx, qy = py + dy, q = qy * W + qx;
-          if (qx >= 0 && qy >= 0 && qx < W && qy < H && masque[q] === 1) { masque[q] = 2; pile.push(q); }
-        }
-      }
-      f.w = f.x1 - f.x0 + 1; f.h = f.y1 - f.y0 + 1;
-      if (f.h >= H * 0.018 && f.h <= H * 0.16 && f.w <= f.h * 1.3 && f.w >= f.h * 0.07 && f.px.length > f.w * f.h * 0.15) formes.push(f);
-    }
-    var groupes = [];
-    [false, true].forEach(function (vertical) {
-      var chef = formes.map(function (_, k) { return k; });
-      function racine(k) { while (chef[k] !== k) k = chef[k] = chef[chef[k]]; return k; }
-      formes.forEach(function (a, m) {
-        formes.forEach(function (b, n) {
-          if (n <= m) return;
-          var h = Math.max(a.h, b.h);
-          if (Math.min(a.h, b.h) < h * 0.8) return;
-          var ecartX = Math.max(a.x0, b.x0) - Math.min(a.x1, b.x1), ecartY = Math.max(a.y0, b.y0) - Math.min(a.y1, b.y1);
-          var lie = vertical
-            ? Math.abs(a.x0 + a.x1 - b.x0 - b.x1) / 2 < h * 0.4 && ecartY >= 0 && ecartY < h * 1.2
-            : Math.abs(a.y0 + a.y1 - b.y0 - b.y1) / 2 < h * 0.35 && ecartX < h * 1.6;
-          if (lie) chef[racine(m)] = racine(n);
-        });
-      });
-      var par = {};
-      formes.forEach(function (f, k) { (par[racine(k)] = par[racine(k)] || []).push(f); });
-      Object.keys(par).forEach(function (k) {
-        var g = par[k];
-        if (g.length < 3) return;
-        g.sort(function (a, b) { return vertical ? a.y0 - b.y0 : a.x0 - b.x0; });
-        var h = g.map(function (f) { return f.h; }).sort(function (a, b) { return a - b; })[g.length >> 1];
-        groupes.push({ formes: g, vertical: vertical, h: h,
-          x: (g[0].x0 + g[g.length - 1].x1) / 2, y: (g[0].y0 + g[g.length - 1].y1) / 2 });
-      });
-    });
-    return groupes.sort(function (a, b) { return b.h - a.h; }).slice(0, 14);
-  }
-
-
   // ---- moteur de lecture : chaque caractère est comparé à des modèles de lettres et de chiffres
   var COLS = 16, LIGS = 24, modeles = null;
   // flou léger puis mise à moyenne nulle et norme 1 : la comparaison devient une corrélation
@@ -4147,14 +4011,23 @@ var GobyReglages = (function () {
   }
   function preparerModeles() {
     modeles = {};
+    var deja = appris();
     Object.keys(MODELES).forEach(function (c) {
       modeles[c] = MODELES[c].split(" ").map(function (m) {
         var p = m.split(":"), bin = atob(p[1]), g = new Float32Array(COLS * LIGS);
         for (var i = 0; i < g.length; i++) g[i] = bin.charCodeAt(i >> 3) >> (i & 7) & 1;
         return { r: +p[0], v: empreinte(g) };
-      });
+      }).concat(deja[c] || []);
     });
   }
+  // ---- apprentissage : les numéros que tu valides servent de nouveaux modèles sur ce téléphone
+  var CLE_APPRIS = "goby-modeles-appris";
+  // l'apprentissage est arrêté : des formes mal découpées faussaient les lectures suivantes
+  function appris() {
+    try { localStorage.removeItem(CLE_APPRIS); } catch (e) {}
+    return {};
+  }
+  function apprendre(texte) { retenirSigle(texte.slice(0, 4)); }
   // note de ressemblance d'une forme avec chacun des 36 caractères
   function noter(f, W) {
     var g = new Float32Array(COLS * LIGS), n = new Float32Array(COLS * LIGS), sx, sy;
@@ -4168,6 +4041,7 @@ var GobyReglages = (function () {
     }
     for (var i = 0; i < g.length; i++) g[i] /= n[i];
     var v = empreinte(g), r = f.w / f.h, notes = {};
+    f.v = v; f.r = r;
     Object.keys(modeles).forEach(function (c) {
       var mieux = -1;
       modeles[c].forEach(function (m) {
@@ -4180,50 +4054,183 @@ var GobyReglages = (function () {
     });
     return notes;
   }
-  // meilleure lecture de « taille » formes à partir de « debut », parmi les caractères permis
-  function mot(g, debut, taille, permis) {
-    var texte = "", somme = 0, pire = 1;
-    for (var i = 0; i < taille; i++) {
-      var notes = g.formes[debut + i].notes, choix = permis(i), mieux = -1, car = "";
-      for (var k = 0; k < choix.length; k++) if (notes[choix[k]] > mieux) { mieux = notes[choix[k]]; car = choix[k]; }
-      texte += car; somme += mieux; pire = Math.min(pire, mieux);
+  // ---- image en noir et blanc : chaque pixel est comparé à la moyenne de son voisinage
+  function binaire(gris, W, H, clair, rayon, marge) {
+    var I = new Float64Array((W + 1) * (H + 1)), b = new Uint8Array(W * H), x, y, s;
+    for (y = 0; y < H; y++) for (x = 0, s = 0; x < W; x++) { s += gris[y * W + x]; I[(y + 1) * (W + 1) + x + 1] = I[y * (W + 1) + x + 1] + s; }
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+      var x0 = Math.max(0, x - rayon), x1 = Math.min(W, x + rayon + 1), y0 = Math.max(0, y - rayon), y1 = Math.min(H, y + rayon + 1);
+      var m = (I[y1 * (W + 1) + x1] - I[y0 * (W + 1) + x1] - I[y1 * (W + 1) + x0] + I[y0 * (W + 1) + x0]) / ((x1 - x0) * (y1 - y0));
+      var v = gris[y * W + x];
+      if (clair ? v > m + marge : v < m - marge) b[y * W + x] = 1;
     }
-    var a = g.formes[debut], b = g.formes[debut + taille - 1];
-    return { texte: texte, note: somme / taille, pire: pire, g: g, debut: debut, h: g.h,
-      x: (a.x0 + b.x1) / 2, y: (a.y0 + b.y1) / 2, x0: a.x0, y0: a.y0 };
+    return b;
   }
-  // assemble : 3 lettres + U/J/Z, puis 6 chiffres de même taille, à droite ou en dessous
-  function assembler(groupes, W) {
-    if (!modeles) preparerModeles();
-    var LETTRES = "ABCDEFGHIJKLMNOPQRSTUVWXYZ", sigles = [], nombres = [];
-    groupes.forEach(function (g) {
-      g.formes.forEach(function (f) { if (!f.notes) f.notes = noter(f, W); });
-      var i, m;
-      for (i = 0; i + 4 <= g.formes.length; i++) {
-        m = mot(g, i, 4, function (k) { return k === 3 ? "UJZ" : LETTRES; });
-        if (m.note > 0.55 && m.pire > 0.3) sigles.push(m);
+  // ---- formes isolées qui ont la taille d'un caractère
+  function formes(b, W, H, dedans) {
+    var out = [], pile = [];
+    for (var d = 0; d < W * H; d++) {
+      if (!b[d]) continue;
+      var px = [], x0 = W, x1 = 0, y0 = H, y1 = 0;
+      b[d] = 0; pile.push(d);
+      while (pile.length) {
+        var q = pile.pop(), x = q % W, y = (q - x) / W;
+        px.push(q);
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+          var a = x + dx, c = y + dy, k = c * W + a;
+          if (a >= 0 && a < W && c >= 0 && c < H && b[k]) { b[k] = 0; pile.push(k); }
+        }
       }
-      for (i = 0; i + 6 <= g.formes.length; i++) {
-        m = mot(g, i, 6, function () { return "0123456789"; });
-        if (m.note > 0.55 && m.pire > 0.3) nombres.push(m);
-      }
-    });
-    var choix = null;
-    sigles.forEach(function (s) {
-      nombres.forEach(function (n) {
-        var h = Math.max(s.h, n.h), memeGroupe = s.g === n.g;
-        if (Math.min(s.h, n.h) < h * 0.75) return;
-        if (memeGroupe && n.debut < s.debut + 4) return;
-        if (!(n.x0 > s.x + h || n.y0 > s.y + h)) return;
-        var loin = Math.hypot(n.x - s.x, n.y - s.y) / h;
-        if (loin > 14) return;
-        // à notes égales : le plus proche, et les 6 premiers chiffres (le 7e est le contrôle)
-        var avant = memeGroupe ? n.debut - s.debut - 4 : n.debut;
-        var note = (s.note * 4 + n.note * 6) / 10 - 0.004 * loin - 0.06 * avant;
-        if (!choix || note > choix.note) choix = { s: s.texte, n: n.texte, note: note };
+      var w = x1 - x0 + 1, h = y1 - y0 + 1;
+      if (h < 14 || (!dedans && h > H * 0.2) || w > h * 1.3 || w < 3 || px.length < w * h * 0.12) continue;
+      out.push({ x0: x0, x1: x1, y0: y0, y1: y1, w: w, h: h, x: (x0 + x1) / 2, y: (y0 + y1) / 2, px: px });
+    }
+    // le cadre du chiffre de contrôle est retiré : seul le chiffre qu'il entoure reste
+    return out.filter(function (f) {
+      return f.px.length > f.w * f.h * 0.4 || !out.some(function (g) {
+        return g !== f && g.x0 > f.x0 && g.x1 < f.x1 && g.y0 > f.y0 && g.y1 < f.y1 && g.h > f.h * 0.45;
       });
     });
-    return choix;
+  }
+  // ---- chiffre collé à son cadre : la forme située à l'intérieur, sans le bord
+  function interieur(f, W) {
+    var mx = Math.round(f.w * 0.17), my = Math.round(f.h * 0.13), iw = f.w - 2 * mx, ih = f.h - 2 * my;
+    if (iw < 8 || ih < 14) return null;
+    var sous = new Uint8Array(iw * ih), ox = f.x0 + mx, oy = f.y0 + my;
+    f.px.forEach(function (q) { var a = q % W - ox, c = (q - q % W) / W - oy; if (a >= 0 && a < iw && c >= 0 && c < ih) sous[c * iw + a] = 1; });
+    var g = formes(sous, iw, ih, true).sort(function (a, b) { return b.px.length - a.px.length; })[0];
+    if (!g || g.h < ih * 0.7) return null;
+    return { x0: g.x0 + ox, x1: g.x1 + ox, y0: g.y0 + oy, y1: g.y1 + oy, w: g.w, h: g.h, x: g.x + ox, y: g.y + oy,
+      px: g.px.map(function (q) { return (Math.floor(q / iw) + oy) * W + q % iw + ox; }) };
+  }
+  // ---- forme qui suit « a » dans le sens de lecture (horizontal ou vertical)
+  function suivante(a, liste, vertical, ecart) {
+    var mieux = null, dist = 1e9;
+    for (var i = 0; i < liste.length; i++) {
+      var f = liste[i], h = Math.max(a.h, f.h);
+      if (Math.min(a.h, f.h) < h * 0.68) continue;
+      var avance = vertical ? f.y0 - a.y1 : f.x0 - a.x1;
+      if (vertical ? (f.y <= a.y || Math.abs(f.x - a.x) > h * 0.4) : (f.x <= a.x || Math.abs(f.y - a.y) > h * 0.3)) continue;
+      if (avance < -h * 0.15 || avance > h * ecart) continue;
+      if (avance < dist) { dist = avance; mieux = f; }
+    }
+    return mieux;
+  }
+  function suite(depart, liste, vertical, taille) {
+    var s = [depart];
+    while (s.length < taille) {
+      var f = suivante(s[s.length - 1], liste, vertical, 1.1);
+      if (!f) return null;
+      s.push(f);
+    }
+    return s;
+  }
+  // meilleure lecture d'une suite de formes, parmi les caractères permis
+  function lire(s, permis, W) {
+    var texte = "", somme = 0, pire = 1;
+    for (var i = 0; i < s.length; i++) {
+      var f = s[i], choix = permis(i), mieux = -1, car = "";
+      if (!f.notes) f.notes = noter(f, W);
+      for (var k = 0; k < choix.length; k++) if (f.notes[choix[k]] > mieux) { mieux = f.notes[choix[k]]; car = choix[k]; }
+      texte += car; somme += mieux; pire = Math.min(pire, mieux);
+    }
+    return { texte: texte, somme: somme, pire: pire };
+  }
+  // ---- chiffre de contrôle officiel des conteneurs (ISO 6346)
+  function controle(t) {
+    var s = 0;
+    for (var i = 0; i < 10; i++) {
+      var v = i < 4 ? 10 : +t[i];
+      if (i < 4) { for (var c = 65; c < t.charCodeAt(i); c++) { v++; if (v % 11 === 0) v++; } }
+      s += v * Math.pow(2, i);
+    }
+    return s % 11 % 10;
+  }
+  // ---- sigles de propriétaires courants : un conteneur porte presque toujours l'un d'eux
+  var SIGLES = ("APHU APZU AMFU AMCU BEAU BMOU BSIU CAAU CAIU CARU CBHU CCLU CGMU CMAU CRSU CRXU CSLU CSNU CSQU CXDU CXRU " +
+    "DFSU DRYU ECMU EGHU EGSU EISU EITU EMCU FBIU FCIU FFAU FSCU GAOU GATU GCXU GESU GLDU HAMU HASU HDMU HJCU HLBU HLXU HMCU " +
+    "IPXU KKFU KKTU KMTU MAEU MAGU MEDU MIEU MNBU MOAU MOFU MOTU MRKU MRSU MSCU MSDU MSKU MSMU MSNU MWCU NYKU OOCU OOLU " +
+    "PCIU PONU SEGU SEKU SUDU SZLU TCKU TCLU TCNU TEMU TGBU TGHU TLLU TRHU TRIU TTNU TXGU UACU UESU UETU WHLU WHSU XINU YMLU YMMU ZCSU ZIMU").split(" ");
+  var CLE_SIGLES = "goby-sigles";
+  function siglesVus() {
+    try { return JSON.parse(localStorage.getItem(CLE_SIGLES)) || []; } catch (e) { return []; }
+  }
+  function retenirSigle(sg) {
+    var v = siglesVus();
+    if (SIGLES.indexOf(sg) >= 0 || v.indexOf(sg) >= 0 || !/^[A-Z]{3}[UJZ]$/.test(sg)) return;
+    try { localStorage.setItem(CLE_SIGLES, JSON.stringify(v.concat(sg).slice(-200))); } catch (e) {}
+  }
+  // sigle connu dont les formes sont les plus proches, et qui passe le contrôle s'il est lisible
+  function sigleConnu(a, reste) {
+    var meilleur = null;
+    SIGLES.concat(siglesVus()).forEach(function (sg) {
+      var somme = 0;
+      for (var i = 0; i < 4; i++) somme += a.s[i].notes[sg[i]] || 0;
+      var perte = (a.m.somme - somme) / 4;
+      if (perte > 0.16 || (meilleur && perte >= meilleur.perte)) return;
+      if (reste.length === 7 && controle(sg + reste) !== +reste[6]) return;
+      meilleur = { sg: sg, perte: perte };
+    });
+    return meilleur;
+  }
+  // ---- cherche sigle + 6 chiffres + contrôle ; seules les lectures au contrôle juste sont gardées
+  function chercher(liste, W, trouves, lues) {
+    var LETTRES = "ABCDEFGHIJKLMNOPQRSTUVWXYZ", CHIFFRES = "0123456789";
+    [false, true].forEach(function (vertical) {
+      var sigles = [], nombres = [];
+      liste.forEach(function (f) {
+        var s = suite(f, liste, vertical, 4), m;
+        if (s) { m = lire(s, function (i) { return i === 3 ? "UJZ" : LETTRES; }, W); if (m.pire > 0.22) sigles.push({ s: s, m: m }); }
+        s = suite(f, liste, vertical, 6);
+        if (!s) return;
+        m = lire(s, function () { return CHIFFRES; }, W);
+        if (m.pire > 0.35) nombres.push({ s: s, m: m, seul: true });
+        var c = suivante(s[5], liste, vertical, 2.5);
+        if (!c) return;
+        [c, interieur(c, W)].forEach(function (d) {
+          if (!d) return;
+          m = lire(s.concat(d), function () { return CHIFFRES; }, W);
+          if (m.pire > 0.35) nombres.push({ s: s, m: m, d: d });
+        });
+      });
+      sigles.forEach(function (a) {
+        nombres.forEach(function (n) {
+          var u = a.s[3], d = n.s[0], h = Math.max(u.h, d.h);
+          if (Math.min(u.h, d.h) < h * 0.75) return;
+          // le numéro suit le sigle, sur la même ligne (ou la même colonne)
+          var avance = vertical ? d.y0 - u.y1 : d.x0 - u.x1, travers = vertical ? d.x - u.x : d.y - u.y;
+          if (avance < 0 || avance > h * 6 || Math.abs(travers) > h * 0.6) return;
+          var t = a.m.texte + n.m.texte;
+          // sans chiffre de contrôle juste : la lecture est gardée à part, à vérifier
+          var sur = !n.seul && controle(t) === +t[10];
+          var note = (a.m.somme + n.m.somme) / t.length;
+          var toutes = a.s.concat(n.s);
+          var connu = sigleConnu(a, t.slice(4));
+          if (connu) {
+            t = connu.sg + t.slice(4);
+            sur = !n.seul && connu.perte < 0.08;
+            note += 0.05 - connu.perte / 2;
+            if (!sur) t = t.slice(0, 10) + "?";
+          } else if (!sur) {
+            // contrôle faux : on essaie de changer UN caractère hésitant (O/D, 8/B, 5/6…) pour retomber juste
+            var meilleur = null, perte = 0.08;
+            if (!n.seul) for (var i = 0; i < 11; i++) {
+              var f = i < 10 ? toutes[i] : n.d, permis = i === 3 ? "UJZ" : i < 4 ? LETTRES : CHIFFRES;
+              for (var k = 0; k < permis.length; k++) {
+                if (permis[k] === t[i]) continue;
+                var e = f.notes[t[i]] - f.notes[permis[k]], essai = t.slice(0, i) + permis[k] + t.slice(i + 1);
+                if (e < perte && controle(essai) === +essai[10]) { perte = e; meilleur = essai; }
+              }
+            }
+            // une correction reste « à vérifier »
+            if (meilleur) { t = meilleur; note += 0.02 - perte / 11; }
+            t = t.slice(0, 10) + "?";
+          }
+          if (note > 0.6 && !(trouves[t] >= note)) { trouves[t] = note; lues[t] = toutes; }
+        });
+      });
+    });
   }
 
   function charger(fichier) {
@@ -4234,22 +4241,386 @@ var GobyReglages = (function () {
       img.src = URL.createObjectURL(fichier);
     });
   }
-  function lireNumero(fichier) {
+  // photo penchée : l'image est redressée de quelques degrés
+  function tourner(gris, W, H, degres) {
+    var a = degres * Math.PI / 180, co = Math.cos(a), si = Math.sin(a), out = new Uint8Array(W * H);
+    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+      var dx = x - W / 2, dy = y - H / 2;
+      var u = Math.max(0, Math.min(W - 1, Math.round(W / 2 + dx * co - dy * si)));
+      var v = Math.max(0, Math.min(H - 1, Math.round(H / 2 + dx * si + dy * co)));
+      out[y * W + x] = gris[v * W + u];
+    }
+    return out;
+  }
+  // zone : partie de la photo encadrée au doigt (fractions de l'image), ou rien
+  function lireNumero(fichier, zone) {
     return charger(fichier).then(function (image) {
-      var k = Math.min(1, 1800 / Math.max(image.width, image.height));
+      var z = zone || { x: 0, y: 0, w: 1, h: 1 };
+      var sw = image.width * z.w, sh = image.height * z.h;
+      var k = Math.min(zone ? 2 : 1, 1600 / Math.max(sw, sh));
       var c = document.createElement("canvas");
-      var W = c.width = Math.round(image.width * k), H = c.height = Math.round(image.height * k);
+      var W = c.width = Math.round(sw * k), H = c.height = Math.round(sh * k);
       var x = c.getContext("2d");
-      x.drawImage(image, 0, 0, W, H);
+      x.drawImage(image, image.width * z.x, image.height * z.y, sw, sh, 0, 0, W, H);
       var p = x.getImageData(0, 0, W, H).data, gris = new Uint8Array(W * H);
       for (var i = 0; i < W * H; i++) gris[i] = 0.299 * p[4 * i] + 0.587 * p[4 * i + 1] + 0.114 * p[4 * i + 2];
-      // écritures claires, puis très contrastées, puis foncées ; on garde la lecture la mieux notée
-      var mieux = null, essais = [[true, 35], [true, 70], [false, 35]];
-      for (var e = 0; e < essais.length && !(mieux && mieux.note > 0.82); e++) {
-        var r = assembler(lignes(gris, W, H, essais[e][0], essais[e][1]), W);
-        if (r && (!mieux || r.note > mieux.note)) mieux = r;
+      var meilleur = null, angles = [0, -4, 4, -8, 8];
+      for (var j = 0; j < angles.length; j++) {
+        var r = decoder(angles[j] ? tourner(gris, W, H, angles[j]) : gris, W, H, !!zone);
+        if (r && (!meilleur || (r.sur && !meilleur.sur) || (r.sur === meilleur.sur && r.note > meilleur.note))) meilleur = r;
+        if (meilleur && meilleur.sur) break;
       }
-      return mieux;
+      return meilleur;
+    });
+  }
+  // cadrage au doigt : le lecteur ne voit que le numéro, sans le reste du conteneur
+  function cadrer(fichier, suite) {
+    var fond = document.body.appendChild(document.createElement("div"));
+    fond.setAttribute("data-gm", "1");
+    fond.style.cssText = "position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;background:#0a0f1e";
+    var aide = fond.appendChild(document.createElement("div"));
+    aide.textContent = "Glisse le doigt pour encadrer le numéro";
+    aide.style.cssText = "color:#fff;font-weight:700";
+    var cadre = fond.appendChild(document.createElement("div"));
+    cadre.style.cssText = "position:relative;touch-action:none;line-height:0;overflow:hidden";
+    var img = cadre.appendChild(document.createElement("img"));
+    img.src = URL.createObjectURL(fichier);
+    img.draggable = false;
+    img.style.cssText = "max-width:100%;max-height:65vh;-webkit-user-select:none;-webkit-touch-callout:none;pointer-events:none";
+    var boite = cadre.appendChild(document.createElement("div"));
+    boite.style.cssText = "position:absolute;display:none;border:3px solid #22d38a;box-sizing:border-box;pointer-events:none";
+    var debut = null, zone = null;
+    function point(e) {
+      var b = img.getBoundingClientRect();
+      return { x: Math.max(0, Math.min(1, (e.clientX - b.left) / b.width)), y: Math.max(0, Math.min(1, (e.clientY - b.top) / b.height)) };
+    }
+    cadre.addEventListener("pointerdown", function (e) { debut = point(e); zone = null; cadre.setPointerCapture(e.pointerId); });
+    cadre.addEventListener("pointermove", function (e) {
+      if (!debut) return;
+      var p = point(e);
+      zone = { x: Math.min(p.x, debut.x), y: Math.min(p.y, debut.y), w: Math.abs(p.x - debut.x), h: Math.abs(p.y - debut.y) };
+      boite.style.display = "block";
+      ["left", "top", "width", "height"].forEach(function (n, i) { boite.style[n] = [zone.x, zone.y, zone.w, zone.h][i] * 100 + "%"; });
+    });
+    cadre.addEventListener("pointerup", function () { debut = null; });
+    [["Lire", "#147d55"], ["Annuler", "#596579"]].forEach(function (d, i) {
+      var b = fond.appendChild(document.createElement("button"));
+      b.type = "button";
+      b.className = "gm-x";
+      b.textContent = d[0];
+      b.style.cssText = "width:100%;max-width:360px;padding:15px;border:0;border-radius:13px;color:#fff;font-size:17px;font-weight:800;background:" + d[1];
+      b.addEventListener("click", function (e) {
+        e.stopPropagation();
+        URL.revokeObjectURL(img.src);
+        fond.remove();
+        suite(i === 0, zone && zone.w > 0.05 && zone.h > 0.03 ? zone : null);
+      });
+    });
+  }
+  function decoder(gris, W, H, cadre) {
+    if (!modeles) preparerModeles();
+    var trouves = {}, lues = {};
+    var essais = [[true, 40, 25], [true, 80, 35], [false, 40, 25], [true, 25, 18], [true, 120, 50], [false, 80, 35], [false, 25, 18], [false, 120, 50]];
+    for (var e = 0; e < essais.length; e++) {
+      var r = essais[e];
+      chercher(formes(binaire(gris, W, H, r[0], r[1], r[2]), W, H, cadre), W, trouves, lues);
+      // lecture nette et contrôle juste : inutile de continuer
+      if (e && Object.keys(trouves).some(function (t) { return t[10] !== "?" && trouves[t] > 0.75; })) break;
+    }
+    var tri = Object.keys(trouves).sort(function (a, b) { return trouves[b] - trouves[a]; });
+    var surs = tri.filter(function (t) { return t[10] !== "?"; });
+    // d'abord une lecture confirmée par le contrôle, sinon les 4 lettres et 6 chiffres les mieux lus
+    var t = surs[0] || tri[0];
+    if (!t) return null;
+    var sur = !!surs[0] && !(surs[1] && trouves[surs[0]] - trouves[surs[1]] < 0.03);
+    return { s: t.slice(0, 4), n: t.slice(4, 10), c: sur ? t[10] : "", sur: sur, note: trouves[t], formes: lues[t] };
+  }
+
+  // ---- MOTEUR PaddleOCR (réseau de neurones) : tourne sur le téléphone, la photo n'est envoyée nulle part
+  var ORT = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.26.0/dist/";
+  var DEPOT = "https://raw.githubusercontent.com/PT-Perkasa-Pilar-Utama/ppu-paddle-ocr/d0525570a5c83c2e65d897bdb6906fb463fe0aa6/models/";
+  var PERMIS = /^[0-9A-Z]$/, paddle = null;
+
+  function telecharger(nom) {
+    var url = DEPOT + nom;
+    function reseau() {
+      return fetch(url).then(function (r) { if (!r.ok) throw new Error(nom + " " + r.status); return r; });
+    }
+    // gardé sur le téléphone après le premier téléchargement
+    var reponse = window.caches ? caches.open("goby-ocr").then(function (c) {
+      return c.match(url).then(function (deja) {
+        return deja || reseau().then(function (r) { c.put(url, r.clone()).catch(function () {}); return r; });
+      });
+    }).catch(reseau) : reseau();
+    return reponse.then(function (r) { return r.arrayBuffer(); });
+  }
+  function chargerPaddle() {
+    if (paddle) return paddle;
+    paddle = import(ORT + "ort.wasm.min.mjs").then(function (ort) {
+      ort.env.wasm.wasmPaths = ORT;
+      ort.env.wasm.numThreads = 1;
+      function session(nom) {
+        return telecharger(nom).then(function (b) { return ort.InferenceSession.create(new Uint8Array(b)); });
+      }
+      // l'une après l'autre : moins de mémoire d'un coup sur iPhone
+      return session("PP-OCRv5_mobile_det_infer.onnx").then(function (det) {
+        return session("paddleocr-recognition.onnx").then(function (rec) {
+          return telecharger("ppocrv5_en_dict.txt").then(function (b) {
+            return { ort: ort, det: det, rec: rec, dico: new TextDecoder().decode(b).split("\n") };
+          });
+        });
+      });
+    });
+    paddle.catch(function () { paddle = null; });
+    return paddle;
+  }
+  var toiles = [];
+  function liberer() { toiles.splice(0).forEach(function (c) { c.width = c.height = 0; }); }
+  function toile(w, h) {
+    var c = document.createElement("canvas");
+    toiles.push(c);
+    c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h));
+    return c;
+  }
+  function tenseur(m, c, moy, ecart) {
+    var W = c.width, H = c.height, p = c.getContext("2d").getImageData(0, 0, W, H).data, d = new Float32Array(3 * W * H);
+    for (var i = 0; i < W * H; i++) for (var k = 0; k < 3; k++) d[k * W * H + i] = (p[4 * i + k] / 255 - moy[k]) / ecart[k];
+    return new m.ort.Tensor("float32", d, [1, 3, H, W]);
+  }
+  // zones de texte de l'image
+  function detecter(m, image, cote) {
+    var k = Math.min(1, cote / Math.max(image.width, image.height));
+    var c = toile(Math.max(32, Math.round(image.width * k / 32) * 32), Math.max(32, Math.round(image.height * k / 32) * 32));
+    c.getContext("2d").drawImage(image, 0, 0, c.width, c.height);
+    var entree = {};
+    entree[m.det.inputNames[0]] = tenseur(m, c, [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]);
+    return m.det.run(entree).then(function (res) {
+      var carte = res[m.det.outputNames[0]].data, W = c.width, H = c.height, vu = new Uint8Array(W * H), boites = [];
+      var ex = image.width / W, ey = image.height / H;
+      for (var d = 0; d < W * H; d++) {
+        if (vu[d] || carte[d] < 0.3) continue;
+        var pile = [d], x0 = W, x1 = 0, y0 = H, y1 = 0; vu[d] = 1;
+        while (pile.length) {
+          var q = pile.pop(), x = q % W, y = (q - x) / W;
+          if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+          [x > 0 ? q - 1 : -1, x < W - 1 ? q + 1 : -1, q - W, q + W].forEach(function (v) {
+            if (v >= 0 && v < W * H && !vu[v] && carte[v] >= 0.3) { vu[v] = 1; pile.push(v); }
+          });
+        }
+        var w = x1 - x0 + 1, h = y1 - y0 + 1;
+        if (w < 6 || h < 6) continue;
+        // la zone trouvée est plus étroite que le texte : on l'élargit
+        var g = w * h * 1.6 / (2 * (w + h));
+        var a = Math.max(0, x0 - g) * ex, b = Math.max(0, y0 - g) * ey;
+        boites.push({ x: a, y: b, w: Math.min(W, x1 + g) * ex - a, h: Math.min(H, y1 + g) * ey - b });
+      }
+      return boites.sort(function (a, b) { return b.w * b.h - a.w * a.h; }).slice(0, 25);
+    });
+  }
+  // lecture d'une ligne : seuls les chiffres et les majuscules sont permis
+  function reconnaitre(m, image) {
+    var H = 48, w = Math.max(16, Math.min(960, Math.round(image.width * H / image.height)));
+    var c = toile(Math.max(320, w), H), x = c.getContext("2d");
+    x.fillStyle = "#808080"; x.fillRect(0, 0, c.width, H);
+    x.drawImage(image, 0, 0, w, H);
+    var entree = {};
+    entree[m.rec.inputNames[0]] = tenseur(m, c, [0.5, 0.5, 0.5], [0.5, 0.5, 0.5]);
+    return m.rec.run(entree).then(function (res) {
+      var t = res[m.rec.outputNames[0]], pas = t.dims[1], n = t.dims[2], d = t.data, texte = "", probas = [], avant = 0;
+      for (var i = 0; i < pas; i++) {
+        var choix = 0, mieux = d[i * n];
+        for (var k = 1; k < n; k++) if (d[i * n + k] > mieux && PERMIS.test(m.dico[k] || "")) { mieux = d[i * n + k]; choix = k; }
+        if (choix && choix !== avant) { texte += m.dico[choix]; probas.push(mieux); }
+        avant = choix;
+      }
+      return { texte: texte, probas: probas };
+    });
+  }
+  function decouper(image, b) {
+    var c = toile(b.w, b.h);
+    c.getContext("2d").drawImage(image, b.x, b.y, b.w, b.h, 0, 0, c.width, c.height);
+    return c;
+  }
+  // numéro écrit lettre sous lettre : les caractères sont découpés puis remis côte à côte
+  function aligner(c) {
+    var W = c.width, H = c.height, p = c.getContext("2d").getImageData(0, 0, W, H).data, gris = new Uint8Array(W * H);
+    for (var i = 0; i < W * H; i++) gris[i] = 0.299 * p[4 * i] + 0.587 * p[4 * i + 1] + 0.114 * p[4 * i + 2];
+    var mieux = [];
+    [true, false].forEach(function (clair) {
+      var f = formes(binaire(gris, W, H, clair, Math.max(10, Math.round(W / 2)), 25), W, H, true)
+        .filter(function (f) { return f.h > W * 0.25 && f.h < W * 1.6; }).sort(function (a, b) { return a.y - b.y; });
+      if (f.length > mieux.length) mieux = f;
+    });
+    if (mieux.length < 4) return null;
+    var hm = mieux.map(function (f) { return f.h; }).sort(function (a, b) { return a - b; })[mieux.length >> 1];
+    var marge = Math.round(hm * 0.15);
+    var out = toile(mieux.reduce(function (s, f) { return s + f.w + marge; }, marge), hm + 2 * marge), x = out.getContext("2d"), pos = marge;
+    x.drawImage(c, 0, 0, 1, 1, 0, 0, out.width, out.height); // fond de la même couleur
+    mieux.forEach(function (f) {
+      x.drawImage(c, f.x0, f.y0, f.w, f.h, pos, marge, f.w, hm);
+      pos += f.w + marge;
+    });
+    return out;
+  }
+  // confusions habituelles, corrigées selon la place (lettre ou chiffre)
+  var EN_LETTRE = { "0": "O", "1": "I", "2": "Z", "5": "S", "6": "G", "8": "B" };
+  var EN_CHIFFRE = { O: "0", D: "0", Q: "0", I: "1", L: "1", Z: "2", S: "5", G: "6", B: "8" };
+  // réunit sigle, 6 chiffres et chiffre de contrôle à partir des lignes lues
+  function assembler(lignes) {
+    var sigles = [], nombres = [], cles = [], connus = SIGLES.concat(siglesVus());
+    lignes.forEach(function (l) {
+      var t = l.texte, i, j, v;
+      function note(a, n) { var s = 0; for (var k = a; k < a + n; k++) s += l.probas[k]; return s / n; }
+      for (i = 0; i + 4 <= t.length; i++) {
+        v = "";
+        for (j = 0; j < 4; j++) v += EN_LETTRE[t[i + j]] || t[i + j];
+        if (/^[A-Z]{3}[UJZ]$/.test(v)) sigles.push({ v: v, l: l, fin: i + 4, note: note(i, 4) - 0.05 * (v !== t.substr(i, 4)) + 0.2 * (connus.indexOf(v) >= 0) });
+      }
+      for (i = 0; i + 6 <= t.length; i++) {
+        v = "";
+        for (j = 0; j < 7 && i + j < t.length; j++) v += EN_CHIFFRE[t[i + j]] || t[i + j];
+        if (/^\d{6}/.test(v)) nombres.push({ v: v.slice(0, 6), c: /^\d{7}/.test(v) ? v[6] : "", l: l, debut: i, note: note(i, 6) });
+      }
+      v = EN_CHIFFRE[t] || t;
+      if (/^\d$/.test(v)) cles.push({ v: v, l: l });
+    });
+    // « b » suit « a » : sur la même ligne à droite, ou juste en dessous
+    function suit(a, b) {
+      var h = Math.min(a.h, a.w) || a.h, dx = b.x + b.w / 2 - (a.x + a.w / 2), dy = b.y + b.h / 2 - (a.y + a.h / 2);
+      return (dx > 0 && Math.abs(dy) < h * 0.8 && b.x - (a.x + a.w) < h * 6) || (dy > 0 && b.y - (a.y + a.h) < h * 3 && Math.abs(dx) < Math.max(a.w, b.w));
+    }
+    var lus = [];
+    sigles.forEach(function (s) {
+      nombres.forEach(function (n) {
+        if (s.l === n.l ? n.debut < s.fin || n.debut > s.fin + 2 : !suit(s.l.b, n.l.b)) return;
+        var c = n.c;
+        if (!c) cles.forEach(function (k) { if (!c && k.l !== n.l && suit(n.l.b, k.l.b)) c = k.v; });
+        var sur = c !== "" && controle(s.v + n.v) === +c;
+        var note = (s.note * 4 + n.note * 6) / 10;
+        lus.push({ nb: n.l.b, s: s.v, n: n.v, c: sur ? c : "", sur: sur, note: note, rang: note + (sur ? 1 : 0) });
+      });
+    });
+    lus.sort(function (a, b) { return b.rang - a.rang; });
+    var r = lus[0];
+    if (!r) return null;
+    // deux numéros différents et aussi crédibles : à vérifier
+    if (r.sur && lus.some(function (a) { return a.sur && a.s + a.n !== r.s + r.n && r.note - a.note < 0.05; })) { r.sur = false; r.c = ""; }
+    return r;
+  }
+  // chiffre de contrôle dans son cadre, juste après le numéro : on lit l'intérieur du cadre
+  function lireCle(m, image, b) {
+    var x = Math.max(0, b.x + b.w - b.h * 0.3), y = Math.max(0, b.y - b.h * 0.25);
+    var c = decouper(image, { x: x, y: y, w: Math.min(image.width - x, b.h * 2.2), h: Math.min(image.height - y, b.h * 1.5) });
+    if (c.width < 10) return Promise.resolve("");
+    var W = c.width, H = c.height, p = c.getContext("2d").getImageData(0, 0, W, H).data, gris = new Uint8Array(W * H);
+    for (var i = 0; i < W * H; i++) gris[i] = 0.299 * p[4 * i] + 0.587 * p[4 * i + 1] + 0.114 * p[4 * i + 2];
+    var dedans = null;
+    [true, false].forEach(function (clair) {
+      formes(binaire(gris, W, H, clair, Math.max(10, Math.round(H / 2)), 25), W, H, true)
+        .sort(function (a, b) { return b.h * b.w - a.h * a.w; }).forEach(function (f) {
+          if (dedans || f.h < b.h * 0.5 || f.w < f.h * 0.4) return;
+          dedans = interieur(f, W);
+        });
+    });
+    if (!dedans) return Promise.resolve("");
+    var mx = dedans.h * 0.25, my = dedans.h * 0.15;
+    var chiffre = decouper(c, { x: dedans.x0 - mx, y: dedans.y0 - my, w: dedans.w + 2 * mx, h: dedans.h + 2 * my });
+    return reconnaitre(m, chiffre).then(function (l) {
+      var v = EN_CHIFFRE[l.texte] || l.texte;
+      return /^\d$/.test(v) && l.probas[0] > 0.6 ? v : "";
+    });
+  }
+  function lirePaddle(fichier, zone) {
+    return Promise.all([chargerPaddle(), charger(fichier)]).then(function (v) {
+      var m = v[0], photo = v[1], z = zone || { x: 0, y: 0, w: 1, h: 1 };
+      var sw = photo.width * z.w, sh = photo.height * z.h, k = Math.min(zone ? 2 : 1, 1920 / Math.max(sw, sh));
+      var image = toile(sw * k, sh * k);
+      image.getContext("2d").drawImage(photo, photo.width * z.x, photo.height * z.y, sw, sh, 0, 0, image.width, image.height);
+      // d'abord en petit (rapide) ; en plus grand seulement si rien n'est confirmé
+      function essayer(cote) { return detecter(m, image, cote).then(function (boites) {
+        // cadrage serré : tout le cadre est aussi lu comme une seule ligne
+        if (zone && image.width > image.height * 2.5) boites.push({ x: 0, y: 0, w: image.width, h: image.height });
+        var lignes = [];
+        return boites.reduce(function (file, b) {
+          return file.then(function () {
+            var deja = assembler(lignes);
+            if (deja && deja.sur && deja.note > 0.9) return;
+            var c = decouper(image, b), essais = [c];
+            if (b.h > b.w * 2) {
+              essais = [aligner(c)].filter(Boolean);
+              [1, -1].forEach(function (sens) { // texte couché sur le côté
+                var t = toile(c.height, c.width), x = t.getContext("2d");
+                x.translate(t.width / 2, t.height / 2); x.rotate(sens * Math.PI / 2); x.drawImage(c, -c.width / 2, -c.height / 2);
+                essais.push(t);
+              });
+            }
+            return essais.reduce(function (f, e) {
+              return f.then(function () { return reconnaitre(m, e); }).then(function (l) { if (l.texte) { l.b = b; lignes.push(l); } });
+            }, Promise.resolve());
+          });
+        }, Promise.resolve()).then(function () {
+          var r = assembler(lignes);
+          if (!r || r.sur) return r;
+          return lireCle(m, image, r.nb).then(function (c) {
+            if (c !== "" && controle(r.s + r.n) === +c) { r.c = c; r.sur = true; }
+            return r;
+          });
+        });
+      }); }
+      return essayer(736).then(function (r) {
+        if (r && r.sur) return r;
+        return essayer(960).then(function (g) { return g && (g.sur || !r) ? g : r; });
+      });
+    });
+  }
+  // PaddleOCR d'abord ; l'ancien lecteur en secours si rien n'est confirmé ou si le chargement échoue
+  function lireMeilleur(fichier, zone) {
+    var panne = false;
+    var delai = new Promise(function (ok, ko) { setTimeout(function () { ko(new Error("trop long")); }, 90000); });
+    return Promise.race([lirePaddle(fichier, zone), delai]).then(function (r) { liberer(); return r; }).catch(function (e) {
+      panne = true;
+      liberer();
+      console.warn("PaddleOCR :", e);
+      return null;
+    }).then(function (p) {
+      if (p) p.moteur = "PaddleOCR";
+      if (p) return p;
+      return lireNumero(fichier, zone).then(function (a) {
+        // si PaddleOCR marche mais ne lit rien, seule une lecture au contrôle juste est proposée
+        if (!a || (!panne && !a.sur)) return null;
+        a.moteur = panne ? "ancien, PaddleOCR non chargé" : "ancien";
+        a.verifier = true;
+        return a;
+      });
+    });
+  }
+
+  // rien n'est saisi sur le site sans ta validation
+  function confirmer(r, oui, non) {
+    var fond = document.body.appendChild(document.createElement("div"));
+    fond.setAttribute("data-gm", "1");
+    fond.style.cssText = "position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(10,15,30,.7)";
+    var boite = fond.appendChild(document.createElement("div"));
+    boite.style.cssText = "width:100%;max-width:360px;padding:22px;border-radius:20px;background:#fff;text-align:center;color:#111";
+    var titre = boite.appendChild(document.createElement("div"));
+    titre.textContent = r.sur ? "Numéro confirmé par le contrôle : compare avec le conteneur" : "Non confirmé : vérifie et corrige si besoin";
+    titre.style.cssText = "font-weight:700;color:" + (r.sur ? "#147d55" : "#b45309");
+    var champs = [[r.s, 4, "text"], [r.n, 6, "numeric"]].map(function (d) {
+      var i = boite.appendChild(document.createElement("input"));
+      i.value = d[0];
+      i.maxLength = d[1];
+      i.inputMode = d[2];
+      i.autocapitalize = "characters";
+      i.style.cssText = "display:block;width:100%;box-sizing:border-box;margin-top:10px;padding:10px;border:2px solid #cbd5e1;border-radius:12px;text-align:center;font-size:28px;font-weight:800;text-transform:uppercase;background:#fff;color:#111";
+      return i;
+    });
+    [["C’est bon, rechercher", "#147d55", oui], ["Annuler / recommencer", "#596579", non]].forEach(function (d) {
+      var b = boite.appendChild(document.createElement("button"));
+      b.type = "button";
+      b.className = "gm-x";
+      b.textContent = d[0];
+      b.style.cssText = "display:block;width:100%;margin-top:10px;padding:15px;border:0;border-radius:13px;color:#fff;font-size:17px;font-weight:800;background:" + d[1];
+      b.addEventListener("click", function (e) { e.stopPropagation(); if (d[2] === oui) { r.s = champs[0].value.trim().toUpperCase(); r.n = champs[1].value.trim(); if (!/^[A-Z]{4}$/.test(r.s) || !/^\d{6}$/.test(r.n)) return; } apprendre(r.s + r.n, r.formes); fond.remove(); d[2](); });
     });
   }
 
@@ -4270,6 +4641,19 @@ var GobyReglages = (function () {
         /^(rechercher|chercher|valider|ok)$/i.test((b.value || b.textContent || "").trim());
     })[0];
     if (go) go.click();
+  }
+
+  // ---- texte copié depuis une photo : on en extrait 4 lettres et 6 chiffres (+ contrôle s'il y est)
+  function extraire(texte) {
+    var t = String(texte || "").toUpperCase().replace(/[^A-Z0-9]/g, ""), re = /(?=([A-Z]{3}[UJZ])(\d{6})(\d?))/g, m, premier = null;
+    while ((m = re.exec(t))) {
+      var sur = m[3] !== "" && controle(m[1] + m[2]) === +m[3];
+      var r = { s: m[1], n: m[2], c: sur ? m[3] : "", sur: sur };
+      if (sur) return r;
+      premier = premier || r;
+      re.lastIndex++;
+    }
+    return premier;
   }
 
   function poser() {
@@ -4295,21 +4679,87 @@ var GobyReglages = (function () {
     b.addEventListener("click", function () { fichier.value = ""; fichier.click(); });
     fichier.addEventListener("change", function () {
       if (!fichier.files[0]) return;
+      lancer(null);
+    });
+    function lancer(cadrage) {
       b.disabled = true;
-      info.textContent = "Lecture du numéro…";
+      info.textContent = "Lecture du numéro… (la première fois, le moteur se télécharge)";
       // le message s’affiche avant le calcul
-      new Promise(function (ok) { setTimeout(ok, 60); }).then(function () { return lireNumero(fichier.files[0]); }).then(function (r) {
+      new Promise(function (ok) { setTimeout(ok, 60); }).then(function () { return lireMeilleur(fichier.files[0], cadrage); }).then(function (r) {
         b.disabled = false;
-        if (!r) { info.textContent = "Numéro illisible : reprends la photo de près, bien en face."; return; }
-        info.textContent = r.s + " " + r.n + " : recherche lancée.";
-        remplir(r);
+        if (!r) {
+          info.textContent = "Numéro illisible : encadre-le, ou reprends la photo de près.";
+          if (!cadrage) cadrer(fichier.files[0], function (ok, z) { if (ok && z) lancer(z); });
+          return;
+        }
+        // confirmé par le chiffre de contrôle : la recherche part toute seule
+        if (r.sur && !r.verifier) { info.textContent = r.s + " " + r.n + " : recherche lancée."; retenirSigle(r.s); remplir(r); return; }
+        info.textContent = "";
+        confirmer(r, function () { info.textContent = r.s + " " + r.n + " : recherche lancée."; remplir(r); },
+          function () { fichier.value = ""; fichier.click(); });
       }).catch(function () {
         b.disabled = false;
         info.textContent = "La lecture de photo n’a pas pu démarrer. Saisis le numéro à la main.";
       });
+    }
+    var coller = zone.insertBefore(document.createElement("button"), info);
+    coller.type = "button";
+    coller.className = "gm-x";
+    coller.textContent = "📋  Coller le numéro";
+    coller.style.cssText = "display:block;width:100%;margin-top:10px;padding:16px;border:0;border-radius:14px;background:#147d55;color:#fff;font-size:17px;font-weight:800";
+    function traiter(texte) {
+      var r = extraire(texte);
+      if (!r) { info.textContent = "Aucun numéro (4 lettres + 6 chiffres) dans le texte copié."; return; }
+      info.textContent = "";
+      confirmer(r, function () { info.textContent = r.s + " " + r.n + " : recherche lancée."; remplir(r); }, function () {});
+    }
+    coller.addEventListener("click", function () {
+      if (!navigator.clipboard || !navigator.clipboard.readText) { info.textContent = "Collage impossible sur ce navigateur."; return; }
+      navigator.clipboard.readText().then(traiter).catch(function () { info.textContent = "Collage refusé : touche à nouveau puis « Coller »."; });
+    });
+    // ---- EXPÉRIMENTAL (développement) : tester le lecteur sur des images de la galerie
+    var galerie = zone.appendChild(document.createElement("input"));
+    galerie.type = "file";
+    galerie.accept = "image/*";
+    galerie.multiple = true;
+    galerie.style.display = "none";
+    var essai = zone.insertBefore(document.createElement("button"), info);
+    essai.type = "button";
+    essai.className = "gm-x";
+    essai.textContent = "🧪  Images de la galerie (test)";
+    essai.style.cssText = "display:block;width:100%;margin-top:10px;padding:14px;border:2px dashed #596579;border-radius:14px;background:#fff;color:#354052;font-size:15px;font-weight:700";
+    var bilan = zone.appendChild(document.createElement("div"));
+    bilan.setAttribute("data-gm", "1");
+    bilan.style.cssText = "margin-top:8px;font-size:14px;white-space:pre-line;text-align:left";
+    essai.addEventListener("click", function () { galerie.value = ""; galerie.click(); });
+    galerie.addEventListener("change", function () {
+      var images = Array.prototype.slice.call(galerie.files);
+      if (!images.length) return;
+      essai.disabled = true;
+      bilan.textContent = "";
+      var lignes = [], dernier = null;
+      images.reduce(function (file, image, i) {
+        return file.then(function () {
+          info.textContent = "Test " + (i + 1) + " / " + images.length + "…";
+          return new Promise(function (ok) { setTimeout(ok, 60); }).then(function () {
+            var debut = Date.now();
+            function noterLigne(texte) { lignes.push((i + 1) + ". " + texte + " (" + ((Date.now() - debut) / 1000).toFixed(1) + " s)"); bilan.textContent = lignes.join("\n"); }
+            return lireMeilleur(image).then(function (r) {
+              dernier = r;
+              noterLigne(r ? r.s + " " + r.n + (r.sur ? " " + r.c + " ✅" : " ⚠️ non confirmé") + " · " + r.moteur : "❌ illisible");
+            }).catch(function () { noterLigne("❌ erreur de lecture"); });
+          });
+        });
+      }, Promise.resolve()).then(function () {
+        essai.disabled = false;
+        info.textContent = "Test terminé.";
+        // une seule image : même validation qu’avec la photo (correction et apprentissage)
+        if (images.length === 1 && dernier) confirmer(dernier, function () { remplir(dernier); }, function () {});
+      });
     });
     var apres = numero.closest("table") || numero.parentNode;
     apres.parentNode.insertBefore(zone, apres.nextSibling);
+    chargerPaddle().catch(function () {});
   }
   setTimeout(poser, 300);
   setInterval(poser, 1000);
