@@ -3,7 +3,7 @@
 // @description  Redesign neumorphic pour téléphone de tout le réparateur : menu, recherche, en cours, terminés, chantier, fenêtres + page photo (caméra, rafale, envoi groupé)
 // @match        *://goby-lh.arnal.fr/*
 // @run-at       document-end
-// @version      5.78
+// @version      v1.2
 // @updateURL    https://raw.githubusercontent.com/Karim7665/ProjetG/main/ProjetG.user.js
 // @downloadURL  https://raw.githubusercontent.com/Karim7665/ProjetG/main/ProjetG.user.js
 // ==/UserScript==
@@ -4595,33 +4595,16 @@ var GobyReglages = (function () {
     });
   }
 
-  // rien n'est saisi sur le site sans ta validation
-  function confirmer(r, oui, non) {
-    var fond = document.body.appendChild(document.createElement("div"));
-    fond.setAttribute("data-gm", "1");
-    fond.style.cssText = "position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(10,15,30,.7)";
-    var boite = fond.appendChild(document.createElement("div"));
-    boite.style.cssText = "width:100%;max-width:360px;padding:22px;border-radius:20px;background:#fff;text-align:center;color:#111";
-    var titre = boite.appendChild(document.createElement("div"));
-    titre.textContent = r.sur ? "Numéro confirmé par le contrôle : compare avec le conteneur" : "Non confirmé : vérifie et corrige si besoin";
-    titre.style.cssText = "font-weight:700;color:" + (r.sur ? "#147d55" : "#b45309");
-    var champs = [[r.s, 4, "text"], [r.n, 6, "numeric"]].map(function (d) {
-      var i = boite.appendChild(document.createElement("input"));
-      i.value = d[0];
-      i.maxLength = d[1];
-      i.inputMode = d[2];
-      i.autocapitalize = "characters";
-      i.style.cssText = "display:block;width:100%;box-sizing:border-box;margin-top:10px;padding:10px;border:2px solid #cbd5e1;border-radius:12px;text-align:center;font-size:28px;font-weight:800;text-transform:uppercase;background:#fff;color:#111";
-      return i;
-    });
-    [["C’est bon, rechercher", "#147d55", oui], ["Annuler / recommencer", "#596579", non]].forEach(function (d) {
-      var b = boite.appendChild(document.createElement("button"));
-      b.type = "button";
-      b.className = "gm-x";
-      b.textContent = d[0];
-      b.style.cssText = "display:block;width:100%;margin-top:10px;padding:15px;border:0;border-radius:13px;color:#fff;font-size:17px;font-weight:800;background:" + d[1];
-      b.addEventListener("click", function (e) { e.stopPropagation(); if (d[2] === oui) { r.s = champs[0].value.trim().toUpperCase(); r.n = champs[1].value.trim(); if (!/^[A-Z]{4}$/.test(r.s) || !/^\d{6}$/.test(r.n)) return; } apprendre(r.s + r.n, r.formes); fond.remove(); d[2](); });
-    });
+  // le numéro lu part directement en recherche ; s'il n'est pas confirmé, un message le signale
+  var CLE_ALERTE = "goby-a-verifier";
+  function rechercher(r, info) {
+    var doute = !r.sur || r.verifier;
+    var texte = r.s + " " + r.n + (doute ? " : non confirmé, compare avec le conteneur." : " : recherche lancée.");
+    info.textContent = texte;
+    info.style.color = doute ? "#b45309" : "";
+    try { if (doute) sessionStorage.setItem(CLE_ALERTE, texte); else sessionStorage.removeItem(CLE_ALERTE); } catch (e) {}
+    retenirSigle(r.s);
+    remplir(r);
   }
 
   function champ(re) {
@@ -4692,11 +4675,7 @@ var GobyReglages = (function () {
           if (!cadrage) cadrer(fichier.files[0], function (ok, z) { if (ok && z) lancer(z); });
           return;
         }
-        // confirmé par le chiffre de contrôle : la recherche part toute seule
-        if (r.sur && !r.verifier) { info.textContent = r.s + " " + r.n + " : recherche lancée."; retenirSigle(r.s); remplir(r); return; }
-        info.textContent = "";
-        confirmer(r, function () { info.textContent = r.s + " " + r.n + " : recherche lancée."; remplir(r); },
-          function () { fichier.value = ""; fichier.click(); });
+        rechercher(r, info);
       }).catch(function () {
         b.disabled = false;
         info.textContent = "La lecture de photo n’a pas pu démarrer. Saisis le numéro à la main.";
@@ -4711,56 +4690,80 @@ var GobyReglages = (function () {
       var r = extraire(texte);
       if (!r) { info.textContent = "Aucun numéro (4 lettres + 6 chiffres) dans le texte copié."; return; }
       info.textContent = "";
-      confirmer(r, function () { info.textContent = r.s + " " + r.n + " : recherche lancée."; remplir(r); }, function () {});
+      rechercher(r, info);
     }
     coller.addEventListener("click", function () {
       if (!navigator.clipboard || !navigator.clipboard.readText) { info.textContent = "Collage impossible sur ce navigateur."; return; }
       navigator.clipboard.readText().then(traiter).catch(function () { info.textContent = "Collage refusé : touche à nouveau puis « Coller »."; });
     });
-    // ---- EXPÉRIMENTAL (développement) : tester le lecteur sur des images de la galerie
-    var galerie = zone.appendChild(document.createElement("input"));
-    galerie.type = "file";
-    galerie.accept = "image/*";
-    galerie.multiple = true;
-    galerie.style.display = "none";
-    var essai = zone.insertBefore(document.createElement("button"), info);
-    essai.type = "button";
-    essai.className = "gm-x";
-    essai.textContent = "🧪  Images de la galerie (test)";
-    essai.style.cssText = "display:block;width:100%;margin-top:10px;padding:14px;border:2px dashed #596579;border-radius:14px;background:#fff;color:#354052;font-size:15px;font-weight:700";
-    var bilan = zone.appendChild(document.createElement("div"));
-    bilan.setAttribute("data-gm", "1");
-    bilan.style.cssText = "margin-top:8px;font-size:14px;white-space:pre-line;text-align:left";
-    essai.addEventListener("click", function () { galerie.value = ""; galerie.click(); });
-    galerie.addEventListener("change", function () {
-      var images = Array.prototype.slice.call(galerie.files);
-      if (!images.length) return;
-      essai.disabled = true;
-      bilan.textContent = "";
-      var lignes = [], dernier = null;
-      images.reduce(function (file, image, i) {
-        return file.then(function () {
-          info.textContent = "Test " + (i + 1) + " / " + images.length + "…";
-          return new Promise(function (ok) { setTimeout(ok, 60); }).then(function () {
-            var debut = Date.now();
-            function noterLigne(texte) { lignes.push((i + 1) + ". " + texte + " (" + ((Date.now() - debut) / 1000).toFixed(1) + " s)"); bilan.textContent = lignes.join("\n"); }
-            return lireMeilleur(image).then(function (r) {
-              dernier = r;
-              noterLigne(r ? r.s + " " + r.n + (r.sur ? " " + r.c + " ✅" : " ⚠️ non confirmé") + " · " + r.moteur : "❌ illisible");
-            }).catch(function () { noterLigne("❌ erreur de lecture"); });
-          });
-        });
-      }, Promise.resolve()).then(function () {
-        essai.disabled = false;
-        info.textContent = "Test terminé.";
-        // une seule image : même validation qu’avec la photo (correction et apprentissage)
-        if (images.length === 1 && dernier) confirmer(dernier, function () { remplir(dernier); }, function () {});
-      });
-    });
     var apres = numero.closest("table") || numero.parentNode;
     apres.parentNode.insertBefore(zone, apres.nextSibling);
+    try {
+      var alerte = sessionStorage.getItem(CLE_ALERTE);
+      if (alerte) { info.textContent = alerte; info.style.color = "#b45309"; sessionStorage.removeItem(CLE_ALERTE); }
+    } catch (e) {}
     chargerPaddle().catch(function () {});
   }
   setTimeout(poser, 300);
   setInterval(poser, 1000);
+})();
+
+/* =====================================================================================
+ *  ÉCRAN DE MISE À JOUR : 10 secondes au premier affichage d'une nouvelle version.
+ *  Titre, notes et image viennent de version.json sur GitHub.
+ * ===================================================================================== */
+(function () {
+  "use strict";
+  if (window.top !== window) return;
+  var VERSION = "5.79"; // à changer en même temps que @version
+  var CLE = "goby-version-installee", DUREE = 10000;
+  var NOTES = "https://raw.githubusercontent.com/Karim7665/ProjetG/main/version.json";
+  try { if (localStorage.getItem(CLE) === VERSION) return; } catch (e) { return; }
+
+  var fond = document.createElement("div");
+  fond.setAttribute("data-gm", "1");
+  fond.style.cssText = "position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;" +
+    "overflow:hidden;touch-action:none;padding:48px 24px 32px;box-sizing:border-box;background:#000;color:#fff;text-align:center;font-family:-apple-system,system-ui,sans-serif";
+  function ajoute(parent, tag, css, texte) {
+    var e = parent.appendChild(document.createElement(tag));
+    e.setAttribute("data-gm", "1");
+    e.style.cssText = css;
+    if (texte) e.textContent = texte;
+    return e;
+  }
+  var corps = ajoute(fond, "div", "flex:1;min-height:0;width:100%;max-width:380px;overflow:hidden;display:flex;flex-direction:column;align-items:center");
+  var image = ajoute(corps, "img", "display:none;width:100%;max-height:34vh;object-fit:cover;border-radius:22px;margin:0 0 22px;flex-shrink:0");
+  var titre = ajoute(corps, "div", "font-size:28px;font-weight:800", "Mise à jour");
+  ajoute(corps, "div", "margin-top:4px;font-size:15px;color:#8e8e93", "Version " + VERSION);
+  var liste = ajoute(corps, "div", "width:100%;margin-top:20px;text-align:left;font-size:16px;line-height:1.4");
+  var piste = ajoute(fond, "div", "width:100%;max-width:300px;height:6px;margin-top:20px;border-radius:3px;background:#333;overflow:hidden;flex-shrink:0");
+  var barre = ajoute(piste, "div", "width:0;height:100%;background:#fff");
+  var etat = ajoute(fond, "div", "margin-top:12px;font-size:14px;color:#8e8e93;flex-shrink:0", "Installation en cours…");
+
+  function bloquer(e) { e.preventDefault(); e.stopPropagation(); }
+  var EVTS = ["touchstart", "touchmove", "wheel", "click", "keydown"];
+  EVTS.forEach(function (t) { window.addEventListener(t, bloquer, { capture: true, passive: false }); });
+  document.documentElement.appendChild(fond);
+
+  fetch(NOTES + "?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
+    if (j.titre) titre.textContent = j.titre;
+    if (/^https:\/\//.test(j.image || "")) {
+      image.onload = function () { image.style.display = "block"; };
+      image.src = j.image;
+    }
+    (j.notes || []).forEach(function (n) { ajoute(liste, "div", "margin-bottom:10px", "•  " + n); });
+  }).catch(function () { ajoute(liste, "div", "text-align:center", "Améliorations et corrections."); });
+
+  var debut = Date.now();
+  var minuteur = setInterval(function () {
+    var p = Math.min(1, (Date.now() - debut) / DUREE);
+    barre.style.width = p * 100 + "%";
+    etat.textContent = "Installation en cours… " + Math.round(p * 100) + " %";
+    if (!fond.isConnected) document.documentElement.appendChild(fond);
+    if (p < 1) return;
+    clearInterval(minuteur);
+    EVTS.forEach(function (t) { window.removeEventListener(t, bloquer, { capture: true }); });
+    fond.remove();
+    try { localStorage.setItem(CLE, VERSION); } catch (e) {}
+  }, 100);
 })();
