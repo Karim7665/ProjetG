@@ -3,7 +3,7 @@
 // @description  Redesign neumorphic pour téléphone de tout le réparateur : menu, recherche, en cours, terminés, chantier, fenêtres + page photo (caméra, rafale, envoi groupé)
 // @match        *://goby-lh.arnal.fr/*
 // @run-at       document-end
-// @version      1.3
+// @version      1.6
 // @updateURL    https://raw.githubusercontent.com/Karim7665/ProjetG/main/ProjetG.user.js
 // @downloadURL  https://raw.githubusercontent.com/Karim7665/ProjetG/main/ProjetG.user.js
 // ==/UserScript==
@@ -4573,26 +4573,11 @@ var GobyReglages = (function () {
       });
     });
   }
-  // PaddleOCR d'abord ; l'ancien lecteur en secours si rien n'est confirmé ou si le chargement échoue
+  // lecture par PaddleOCR uniquement
   function lireMeilleur(fichier, zone) {
-    var panne = false;
     var delai = new Promise(function (ok, ko) { setTimeout(function () { ko(new Error("trop long")); }, 90000); });
-    return Promise.race([lirePaddle(fichier, zone), delai]).then(function (r) { liberer(); return r; }).catch(function (e) {
-      panne = true;
-      liberer();
-      console.warn("PaddleOCR :", e);
-      return null;
-    }).then(function (p) {
-      if (p) p.moteur = "PaddleOCR";
-      if (p) return p;
-      return lireNumero(fichier, zone).then(function (a) {
-        // si PaddleOCR marche mais ne lit rien, seule une lecture au contrôle juste est proposée
-        if (!a || (!panne && !a.sur)) return null;
-        a.moteur = panne ? "ancien, PaddleOCR non chargé" : "ancien";
-        a.verifier = true;
-        return a;
-      });
-    });
+    return Promise.race([lirePaddle(fichier, zone), delai]).then(function (r) { liberer(); return r; },
+      function (e) { liberer(); throw e; });
   }
 
   // le numéro lu part directement en recherche ; s'il n'est pas confirmé, un message le signale
@@ -4709,21 +4694,27 @@ var GobyReglages = (function () {
 })();
 
 /* =====================================================================================
- *  ÉCRAN DE MISE À JOUR : 10 secondes au premier affichage d'une nouvelle version.
+ *  ÉCRAN DE MISE À JOUR : 25 secondes au premier affichage d'une nouvelle version.
  *  Titre, notes et image viennent de version.json sur GitHub.
  * ===================================================================================== */
 (function () {
   "use strict";
   if (window.top !== window) return;
-  var VERSION = "5.79"; // à changer en même temps que @version
-  var CLE = "goby-version-installee", DUREE = 10000;
+  // la version est lue dans l'en-tête du script : seule la ligne @version est à changer
+  var VERSION = "1.6";
+  try { VERSION = String(GM_info.script.version || VERSION); } catch (e) {}
+  var CLE = "goby-version-installee", DUREE = 25000;
   var NOTES = "https://raw.githubusercontent.com/Karim7665/ProjetG/main/version.json";
   try { if (localStorage.getItem(CLE) === VERSION) return; } catch (e) { return; }
 
+  // style neumorphique : même fond partout, relief par une ombre claire et une ombre foncée
+  var BASE = "#e4e9f1", RELIEF = "9px 9px 20px #c3cad8,-9px -9px 20px #ffffff", PETIT = "4px 4px 9px #c3cad8,-4px -4px 9px #ffffff",
+    CREUX = "inset 4px 4px 9px #c3cad8,inset -4px -4px 9px #ffffff", ACCENT = "linear-gradient(135deg,#19b5fe,#8a2cf5)";
   var fond = document.createElement("div");
   fond.setAttribute("data-gm", "1");
   fond.style.cssText = "position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;" +
-    "overflow:hidden;touch-action:none;padding:48px 24px 32px;box-sizing:border-box;background:#000;color:#fff;text-align:center;font-family:-apple-system,system-ui,sans-serif";
+    "overflow:hidden;touch-action:none;padding:calc(env(safe-area-inset-top,0px) + 12px) 24px calc(env(safe-area-inset-bottom,0px) + 24px);box-sizing:border-box;" +
+    "background:" + BASE + ";color:#1d2438;text-align:center;font-family:-apple-system,system-ui,sans-serif;-webkit-user-select:none;user-select:none";
   function ajoute(parent, tag, css, texte) {
     var e = parent.appendChild(document.createElement(tag));
     e.setAttribute("data-gm", "1");
@@ -4731,14 +4722,22 @@ var GobyReglages = (function () {
     if (texte) e.textContent = texte;
     return e;
   }
-  var corps = ajoute(fond, "div", "flex:1;min-height:0;width:100%;max-width:380px;overflow:hidden;display:flex;flex-direction:column;align-items:center");
-  var image = ajoute(corps, "img", "display:none;width:100%;max-height:34vh;object-fit:cover;border-radius:22px;margin:0 0 22px;flex-shrink:0");
-  var titre = ajoute(corps, "div", "font-size:28px;font-weight:800", "Mise à jour");
-  ajoute(corps, "div", "margin-top:4px;font-size:15px;color:#8e8e93", "Version " + VERSION);
-  var liste = ajoute(corps, "div", "width:100%;margin-top:20px;text-align:left;font-size:16px;line-height:1.4");
-  var piste = ajoute(fond, "div", "width:100%;max-width:300px;height:6px;margin-top:20px;border-radius:3px;background:#333;overflow:hidden;flex-shrink:0");
-  var barre = ajoute(piste, "div", "width:0;height:100%;background:#fff");
-  var etat = ajoute(fond, "div", "margin-top:12px;font-size:14px;color:#8e8e93;flex-shrink:0", "Installation en cours…");
+  var corps = ajoute(fond, "div", "flex:1;min-height:0;width:calc(100% + 48px);padding:22px 24px 4px;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;align-items:center");
+  var colonne = "width:100%;max-width:360px;flex-shrink:0;";
+  var cadre = ajoute(corps, "div", "display:none;padding:12px;margin:0 0 22px;border-radius:34px;background:" + BASE + ";box-shadow:" + RELIEF + ";flex-shrink:0;line-height:0");
+  var image = ajoute(cadre, "img", "display:block;max-width:100%;max-height:25vh;border-radius:24px");
+  var titre = ajoute(corps, "div", colonne + "font-size:28px;font-weight:800;letter-spacing:-.5px", "Mise à jour");
+  ajoute(corps, "div", "margin-top:10px;padding:6px 16px;border-radius:20px;font-size:13px;font-weight:700;color:#5b4bd6;flex-shrink:0;box-shadow:" + CREUX, "Version " + VERSION);
+  var liste = ajoute(corps, "div", colonne + "margin-top:22px;text-align:left;font-size:15px;line-height:1.35");
+  function note(texte) {
+    var l = ajoute(liste, "div", "display:flex;align-items:center;gap:13px;margin-bottom:13px;padding:13px 15px;border-radius:18px;background:" + BASE + ";box-shadow:" + PETIT);
+    ajoute(l, "span", "flex:0 0 26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;font-weight:800;background:" + ACCENT, "✓");
+    ajoute(l, "span", "font-weight:600", texte);
+  }
+  var bas = ajoute(fond, "div", colonne + "margin-top:14px");
+  var piste = ajoute(bas, "div", "height:18px;padding:4px;box-sizing:border-box;border-radius:10px;box-shadow:" + CREUX);
+  var barre = ajoute(piste, "div", "width:0;height:100%;border-radius:6px;background:" + ACCENT);
+  var etat = ajoute(bas, "div", "margin-top:12px;font-size:14px;font-weight:700;color:#6b7489", "Installation en cours…");
 
   function bloquer(e) { e.preventDefault(); e.stopPropagation(); }
   var EVTS = ["touchstart", "touchmove", "wheel", "click", "keydown"];
@@ -4748,11 +4747,11 @@ var GobyReglages = (function () {
   fetch(NOTES + "?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
     if (j.titre) titre.textContent = j.titre;
     if (/^https:\/\//.test(j.image || "")) {
-      image.onload = function () { image.style.display = "block"; };
+      image.onload = function () { cadre.style.display = "block"; };
       image.src = j.image;
     }
-    (j.notes || []).forEach(function (n) { ajoute(liste, "div", "margin-bottom:10px", "•  " + n); });
-  }).catch(function () { ajoute(liste, "div", "text-align:center", "Améliorations et corrections."); });
+    (j.notes || []).forEach(note);
+  }).catch(function () { note("Améliorations et corrections"); });
 
   var debut = Date.now();
   var minuteur = setInterval(function () {
