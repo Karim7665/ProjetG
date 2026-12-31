@@ -1,9 +1,9 @@
 {
   "name": "ProjetG",
-  "version": "v1.2",
+  "version": "1.2",
   "description": "Nouvelle version disponible",
   "titre": "Nouveautés",
-  "image": ""image": "https://raw.githubusercontent.com/Karim7665/ProjetG/main/IMG_5189.png",
+  "image": "https://raw.githubusercontent.com/Karim7665/ProjetG/main/IMG_5189.png",
   "notes": [
     "Le numéro lu lance directement la recherche",
     "Lecture des photos plus rapide",
