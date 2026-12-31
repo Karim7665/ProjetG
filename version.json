@@ -1,5 +1,12 @@
 {
-  "name": "Mon script",
-  "version": "5.65",
-  "description": "Nouvelle version disponible"
+  "name": "ProjetG",
+  "version": "5.79",
+  "description": "Nouvelle version disponible",
+  "titre": "Nouveautés",
+  "image": "https://raw.githubusercontent.com/Karim7665/ProjetG/main/maj.png",
+  "notes": [
+    "Le numéro lu lance directement la recherche",
+    "Lecture des photos plus rapide",
+    "Corrections pour les photos à la suite"
+  ]
 }
