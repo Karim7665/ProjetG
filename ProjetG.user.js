@@ -2,11 +2,59 @@
 // @name         GoBy Réparateur - interface iPhone complète
 // @description  Redesign neumorphic pour téléphone de tout le réparateur : menu, recherche, en cours, terminés, chantier, fenêtres + page photo (caméra, rafale, envoi groupé)
 // @match        *://goby-lh.arnal.fr/*
-// @run-at       document-end
-// @version      1.6
+// @run-at       document-start
+// @version      1.7
 // @updateURL    https://raw.githubusercontent.com/Karim7665/ProjetG/main/ProjetG.user.js
 // @downloadURL  https://raw.githubusercontent.com/Karim7665/ProjetG/main/ProjetG.user.js
 // ==/UserScript==
+
+/* =====================================================================================
+ *  VOILE DE CHARGEMENT : la page d'origine de GoBy reste cachée tant que l'habillage
+ *  n'est pas en place. Le reste du script démarre dès que la page est prête.
+ * ===================================================================================== */
+(function () {
+  "use strict";
+  var voile = null;
+  function poser() {
+    var racine = document.documentElement;
+    if (!racine) { // tout début du chargement : on attend la toute première balise
+      new MutationObserver(function (m, o) { if (document.documentElement) { o.disconnect(); poser(); } }).observe(document, { childList: true });
+      return;
+    }
+    voile = document.createElement("div");
+    voile.id = "goby-voile";
+    voile.setAttribute("data-gm", "1");
+    voile.style.cssText = "position:fixed;top:-100px;left:0;right:0;bottom:-100px;z-index:2147483646;display:flex;align-items:center;justify-content:center;background:#e4e9f1;transition:opacity .18s";
+    var rond = voile.appendChild(document.createElement("div"));
+    rond.setAttribute("data-gm", "1");
+    rond.style.cssText = "width:76px;height:76px;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:9px 9px 20px #c3cad8,-9px -9px 20px #fff";
+    var roue = rond.appendChild(document.createElement("div"));
+    roue.setAttribute("data-gm", "1");
+    roue.style.cssText = "width:34px;height:34px;box-sizing:border-box;border-radius:50%;border:4px solid #cfd6e4;border-top-color:#5b4bd6";
+    if (roue.animate) roue.animate([{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }], { duration: 800, iterations: Infinity });
+    racine.appendChild(voile);
+  }
+  function lever() {
+    var v = voile;
+    if (!v) return;
+    voile = null;
+    v.style.opacity = "0";
+    v.style.pointerEvents = "none";
+    setTimeout(function () { v.remove(); }, 220);
+  }
+  function demarrer() {
+    try { principal(); }
+    finally { setTimeout(lever, 250); } // le temps que les éléments habillés s'affichent
+  }
+
+  if (document.readyState === "complete") { demarrer(); return; } // script lancé en retard : rien à cacher
+  poser();
+  setTimeout(lever, 6000); // sécurité : la page n'est jamais bloquée
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", demarrer, { once: true });
+  else demarrer();
+})();
+
+function principal() {
 
 /* =====================================================================================
  *  PHOTOS GARDÉES SUR LE TÉLÉPHONE : les 400 dernières photos envoyées, par conteneur
@@ -4701,7 +4749,7 @@ var GobyReglages = (function () {
   "use strict";
   if (window.top !== window) return;
   // la version est lue dans l'en-tête du script : seule la ligne @version est à changer
-  var VERSION = "1.6";
+  var VERSION = "1.7";
   try { VERSION = String(GM_info.script.version || VERSION); } catch (e) {}
   var CLE = "goby-version-installee", DUREE = 25000;
   var NOTES = "https://raw.githubusercontent.com/Karim7665/ProjetG/main/version.json";
@@ -4766,3 +4814,5 @@ var GobyReglages = (function () {
     try { localStorage.setItem(CLE, VERSION); } catch (e) {}
   }, 100);
 })();
+
+} // fin de principal()
