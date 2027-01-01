@@ -1,12 +1,12 @@
 {
   "name": "ProjetG",
-  "version": "1.6",
+  "version": "1.7",
   "description": "Nouvelle version disponible",
   "titre": "Nouveautés",
   "image": "https://raw.githubusercontent.com/Karim7665/ProjetG/main/IMG_5189.png",
   "notes": [
-    "Le numéro lu lance directement la recherche",
-    "Lecture des photos plus rapide",
-    "Corrections pour les photos à la suite"
+    "La page d'origine ne s'affiche plus pendant les chargements",
+    "Écran de mise à jour au nouveau design",
+    "Lecture des numéros avec PaddleOCR"
   ]
-}
+} 
